@@ -43,15 +43,14 @@ internal static class ServiceCollectionExtensions
         // Rate Limiting
         services.AddRateLimiting(configuration);
 
-        // Reverse proxy
+        // Reverse proxy (Cloudflare Tunnel -> Nginx Docker bridge -> App)
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.ForwardLimit = 1;
+            options.ForwardLimit = 2;
 
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
-            options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("172.28.0.0"), 16));
         });
 
         // Notification
