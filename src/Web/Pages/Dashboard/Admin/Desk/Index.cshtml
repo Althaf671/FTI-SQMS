@@ -1,0 +1,499 @@
+@page "/dashboard/admin/desk"
+@using FTI.SQMS.Web.Modules.Departments.Common.Enums
+@using FTI.SQMS.Web.Modules.Queues.Common.Enums
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+@model FTI.SQMS.Web.Pages.Dashboard.Admin.Desk.IndexModel
+
+@{
+    ViewData["Title"] = "Konsol Loket";
+    var board = Model.Board;
+}
+
+<div class="d-flex flex-column gap-4">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Konsol Loket @(board?.DepartmentName ?? Model.ActiveDepartmentCode)</h1>
+                @if (board is not null)
+                {
+                    var badgeClass = board.DeskStatus switch
+                    {
+                        ServiceDeskStatus.Open => "bg-success-subtle text-success-emphasis",
+                        ServiceDeskStatus.Paused => "bg-warning-subtle text-warning-emphasis",
+                        _ => "bg-secondary-subtle text-secondary-emphasis"
+                    };
+                    var statusText = board.DeskStatus switch
+                    {
+                        ServiceDeskStatus.Open => "Loket Buka",
+                        ServiceDeskStatus.Paused => "Istirahat",
+                        _ => "Loket Tutup"
+                    };
+                    <span class="badge rounded-pill @badgeClass fw-medium">@statusText</span>
+                }
+            </div>
+            <p class="text-muted small mb-0 mt-1">
+                Kelola status loket dan panggil nomor antrean secara real-time.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.IsSuperAdmin)
+            {
+                <form method="get" action="/dashboard/admin/desk" hx-boost="false" class="d-inline-block"
+                      style="min-width: 190px;" onchange="this.submit()">
+                    @await Html.PartialAsync("~/Pages/Shared/_Dropdown.cshtml", new DropdownViewModel
+                    {
+                        Id = "deptSwitchDesk",
+                        Name = "dept",
+                        SelectedValue = Model.ActiveDepartmentCode,
+                        Placeholder = "Pilih Prodi",
+                        Searchable = false,
+                        Items =
+                        [
+                            new DropdownItem { Value = "SI", Label = "Sistem Informasi" },
+                            new DropdownItem { Value = "IF", Label = "Informatika" },
+                            new DropdownItem { Value = "TEKKOM", Label = "Teknik Komputer" }
+                        ]
+                    })
+                </form>
+            }
+
+            @if (board?.ActiveServiceDeskId is not null)
+            {
+                @if (board.DeskStatus != ServiceDeskStatus.Open)
+                {
+                    <form method="post" asp-page-handler="OpenDesk" hx-boost="false">
+                        <input type="hidden" name="serviceDeskId" value="@board.ActiveServiceDeskId" />
+                        <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                        <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                            <i class="ph-duotone ph-play"></i>
+                            <span>@(board.DeskStatus == ServiceDeskStatus.Paused ? "Lanjutkan" : "Buka Loket")</span>
+                        </button>
+                    </form>
+                }
+                @if (board.DeskStatus == ServiceDeskStatus.Open)
+                {
+                    <form method="post" asp-page-handler="PauseDesk" hx-boost="false">
+                        <input type="hidden" name="serviceDeskId" value="@board.ActiveServiceDeskId" />
+                        <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                        <button type="submit" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+                            <i class="ph-duotone ph-pause"></i>
+                            <span>Istirahat</span>
+                        </button>
+                    </form>
+                }
+                @if (board.DeskStatus != ServiceDeskStatus.Closed)
+                {
+                    var hasTicketsToday = board.WaitingCount > 0 || board.CompletedTodayCount > 0 || board.CurrentTicket is not
+            null;
+                    <button type="button" class="btn btn-outline-danger d-inline-flex align-items-center gap-1"
+                            data-bs-toggle="modal"
+                            data-bs-target="@(hasTicketsToday ? "#closeDeskModal" : "#closeDeskConfirmModal")">
+                        <i class="ph-duotone ph-power"></i>
+                        <span>Tutup Loket</span>
+                    </button>
+                }
+            }
+        </div>
+    </div>
+
+    @if (board is null)
+    {
+        <div class="bg-white border rounded-3 p-4 text-center text-muted">
+            Data program studi <strong>@Model.ActiveDepartmentCode</strong> tidak ditemukan.
+        </div>
+    }
+    else
+    {
+        <div id="deskBoardContent" class="d-flex flex-column gap-4">
+            <div class="row g-3">
+                <div class="col-6 col-xl-3">
+                    @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+                    {
+                        Title = "Sedang Dilayani",
+                        Value = board.CurrentTicket?.TicketNumber ?? "-",
+                        Subtitle = board.ActiveServiceDeskName ?? "Loket",
+                        Description = "Nomor tiket yang saat ini berstatus dipanggil atau sedang dilayani pada loket aktif program studi ini.",
+                        Icon = "ph-megaphone",
+                        ShowDetailAction = true,
+                        ShowDetailFooter = true
+                    })
+                </div>
+                <div class="col-6 col-xl-3">
+                    @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+                    {
+                        Title = "Menunggu",
+                        Value = board.WaitingCount.ToString(),
+                        Subtitle = "Antrean aktif hari ini",
+                        Description = "Jumlah mahasiswa yang sudah mengambil nomor antrean hari ini dan masih menunggu giliran dipanggil ke loket.",
+                        Icon = "ph-users-three",
+                        ShowDetailAction = true,
+                        ShowDetailFooter = true
+                    })
+                </div>
+                <div class="col-6 col-xl-3">
+                    @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+                    {
+                        Title = "Selesai Hari Ini",
+                        Value = board.CompletedTodayCount.ToString(),
+                        Subtitle = "Total tiket selesai",
+                        Description = "Total tiket antrean yang telah selesai dilayani hari ini dan dicatat durasi layanannya untuk analitik.",
+                        Icon = "ph-check-circle",
+                        ShowDetailAction = true,
+                        ShowDetailFooter = true
+                    })
+                </div>
+                <div class="col-6 col-xl-3">
+                    @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+                    {
+                        Title = "Estimasi Tunggu (AI)",
+                        Value = $"~{board.EstimatedWaitMinutes ?? 0} mnt",
+                        Subtitle = $"Kepadatan: {board.CrowdingLevel}",
+                        Description = "Perkiraan waktu tunggu bagi mahasiswa baru berdasarkan jumlah antrean aktif dan rata-rata durasi layanan terakhir.",
+                        Icon = "ph-clock-countdown",
+                        ShowDetailAction = true,
+                        ShowDetailFooter = true
+                    })
+                </div>
+            </div>
+
+            <div class="row g-4 align-items-start">
+                <div class="col-lg-5">
+                    <section class="card rounded-4 border shadow-sm overflow-hidden">
+                        <header
+                            class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                            <span class="fw-medium text-dark">Tiket Aktif</span>
+                            <span class="small text-muted">@(board.ActiveServiceDeskName ?? "Loket")</span>
+                        </header>
+
+                        <div class="card-body p-4 d-flex flex-column gap-3">
+                            <div>
+                                <div class="fw-medium text-dark"
+                                     style="font-size: 2.5rem; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums;">
+                                    @(board.CurrentTicket?.TicketNumber ?? "-")
+                                </div>
+                                @if (board.CurrentTicket is not null)
+                                {
+                                    <div class="small text-muted mt-2">
+                                        Status: <strong class="text-dark">@board.CurrentTicket.Status</strong>
+                                        · Dipanggil
+                                        @(board.CurrentTicket.CalledAt?.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss") ??
+                               "-")
+                                        @if (board.CurrentTicket.RecallCount > 0)
+                                        {
+                                            <span>· Recall @board.CurrentTicket.RecallCount×</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="small text-muted mt-2">
+                                        Belum ada tiket yang sedang dipanggil.
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="d-flex flex-column gap-2 pt-3 border-top">
+                                @if (board.CurrentTicket is null)
+                                {
+                                    <form method="post" asp-page-handler="CallNext"
+                                          hx-post="/dashboard/admin/desk?handler=CallNext" hx-target="#deskBoardContent"
+                                          hx-select="#deskBoardContent" hx-swap="outerHTML">
+                                        <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                                        <input type="hidden" name="serviceDeskId" value="@board.ActiveServiceDeskId" />
+                                        <button type="submit"
+                                                class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+                                                disabled="@(board.DeskStatus != ServiceDeskStatus.Open || board.WaitingCount == 0)">
+                                            <i class="ph-duotone ph-megaphone"></i>
+                                            <span>Panggil Berikutnya</span>
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    @if (board.CurrentTicket.Status == QueueTicketStatus.Called)
+                                    {
+                                        <form method="post" asp-page-handler="StartServing"
+                                              hx-post="/dashboard/admin/desk?handler=StartServing" hx-target="#deskBoardContent"
+                                              hx-select="#deskBoardContent" hx-swap="outerHTML">
+                                            <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
+                                            <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                                            <button type="submit"
+                                                    class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+                                                <i class="ph-duotone ph-user-check"></i>
+                                                <span>Mulai Layani</span>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-page-handler="Complete"
+                                              hx-post="/dashboard/admin/desk?handler=Complete" hx-target="#deskBoardContent"
+                                              hx-select="#deskBoardContent" hx-swap="outerHTML">
+                                            <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
+                                            <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                                            <button type="submit"
+                                                    class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+                                                <i class="ph-duotone ph-check-circle"></i>
+                                                <span>Selesai Layanan</span>
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (board.CurrentTicket.Status == QueueTicketStatus.Called)
+                                    {
+                                        <div class="d-flex gap-2">
+                                            <form method="post" asp-page-handler="Recall"
+                                                  hx-post="/dashboard/admin/desk?handler=Recall" hx-target="#deskBoardContent"
+                                                  hx-select="#deskBoardContent" hx-swap="outerHTML" data-recall-form
+                                                  class="flex-fill">
+                                                <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
+                                                <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                                                <button type="submit" id="recallBtn"
+                                                        class="btn btn-sm bg-white border w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1"
+                                                        style="font-variant-numeric: tabular-nums;">
+                                                    <i class="ph-duotone ph-bell-ringing"></i>
+                                                    <span data-recall-label>Recall</span>
+                                                </button>
+                                            </form>
+                                            <form method="post" asp-page-handler="Skip" hx-post="/dashboard/admin/desk?handler=Skip"
+                                                  hx-target="#deskBoardContent" hx-select="#deskBoardContent" hx-swap="outerHTML"
+                                                  class="flex-fill">
+                                                <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
+                                                <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                                                <button type="submit"
+                                                        class="btn btn-sm bg-white border w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1 text-danger">
+                                                    <i class="ph-duotone ph-skip-forward"></i>
+                                                    <span>Lewati</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-lg-7">
+                    <section class="card rounded-4 border shadow-sm overflow-hidden">
+                        <header
+                            class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                            <div>
+                                <h2 class="h6 fw-medium mb-0 text-dark">Daftar Antrean Menunggu</h2>
+                                <small class="text-muted">@board.WaitingCount mahasiswa dalam antrean</small>
+                            </div>
+                            <span
+                            class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium">Real-time</span>
+                        </header>
+
+                        <div class="table-responsive" style="height: 290px; overflow-y: auto;">
+                            @if (board.WaitingList.Count == 0)
+                            {
+                                <div class="text-center text-muted py-5 small">
+                                    Belum ada mahasiswa yang mengantre.
+                                </div>
+                            }
+                            else
+                            {
+                                <table class="table table-hover align-middle mb-0" style="font-variant-numeric: tabular-nums;">
+                                    <thead class="table-light sticky-top">
+                                        <tr class="small text-muted">
+                                            <th class="ps-4 fw-normal">Nomor</th>
+                                            <th class="fw-normal">Kanal</th>
+                                            <th class="fw-normal">Masuk (WIB)</th>
+                                            <th class="pe-4 text-end fw-normal">Est. Tunggu</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in board.WaitingList)
+                                        {
+                                            <tr>
+                                                <td class="ps-4 fw-medium text-dark">@item.TicketNumber</td>
+                                                <td class="small text-muted">@item.SourceChannel</td>
+                                                <td class="small text-muted">
+                                                    @item.IssuedAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss")</td>
+                                                    <td class="pe-4 text-end small text-muted">~@(item.EstimatedWaitMinutes ?? 0) mnt
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (board?.ActiveServiceDeskId is not null && board.DeskStatus != ServiceDeskStatus.Closed)
+    {
+        <div class="modal fade" id="closeDeskModal" tabindex="-1" aria-labelledby="closeDeskModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content rounded-4">
+                    <div class="modal-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ph-duotone ph-file-pdf text-primary fs-5"></i>
+                            <h5 class="modal-title fw-semibold" id="closeDeskModalLabel">Langkah 1: Unduh Rekap PDF</h5>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body small text-muted">
+                        Sebelum menutup <strong>@board.ActiveServiceDeskName</strong> dan menghapus seluruh tiket hari ini untuk
+                        Program Studi <strong>@board.DepartmentName</strong>, silakan unduh arsip rekap PDF hari ini terlebih
+                        dahulu.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" id="deskDownloadPdfNextBtn"
+                                class="btn btn-primary d-inline-flex align-items-center gap-1">
+                            <i class="ph-duotone ph-file-pdf"></i>
+                            <span>Unduh PDF &amp; Lanjutkan</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        var hasTicketsTodayModal = board.WaitingCount > 0 || board.CompletedTodayCount > 0 || board.CurrentTicket is not null;
+        <div class="modal fade" id="closeDeskConfirmModal" tabindex="-1" aria-labelledby="closeDeskConfirmModalLabel"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content rounded-4">
+                    <div class="modal-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ph-duotone ph-warning-circle text-danger fs-5"></i>
+                            <h5 class="modal-title fw-semibold" id="closeDeskConfirmModalLabel">
+                                @(hasTicketsTodayModal ? "Langkah 2: Tutup & Hapus Tiket" : "Tutup Loket")
+                            </h5>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body small text-muted">
+                        @if (hasTicketsTodayModal)
+                        {
+                            <span>Rekap PDF hari ini sedang diunduh. Lanjutkan menutup <strong>@board.ActiveServiceDeskName</strong>
+                                dan <strong>menghapus seluruh tiket antrean hari ini</strong>?</span>
+                            }
+                    else
+                            {
+                                <span>Tidak ada rekap antrean hari ini sehingga PDF tidak perlu diunduh. Lanjutkan menutup
+                                    <strong>@board.ActiveServiceDeskName</strong>?</span>
+                                }
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                                <form method="post" asp-page-handler="CloseDesk" hx-boost="false">
+                                    <input type="hidden" name="serviceDeskId" value="@board.ActiveServiceDeskId" />
+                                    <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
+                                    <button type="submit" class="btn btn-danger d-inline-flex align-items-center gap-1">
+                                        <i class="ph-duotone ph-power"></i>
+                                        <span>@(hasTicketsTodayModal ? "Ya, Tutup & Hapus Tiket" : "Ya, Tutup Loket")</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @section Scripts {
+                <script>
+                    document.getElementById('deskDownloadPdfNextBtn')?.addEventListener('click', () => {
+                        const pdfUrl = '/dashboard/admin/reports?handler=ExportPdf&dept=@Model.ActiveDepartmentCode&range=1';
+                        const link = document.createElement('a');
+                        link.href = pdfUrl;
+                        link.download = '';
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+
+                        const step1 = bootstrap.Modal.getInstance(document.getElementById('closeDeskModal'));
+                        step1?.hide();
+                        setTimeout(() => {
+                            bootstrap.Modal.getOrCreateInstance(document.getElementById('closeDeskConfirmModal')).show();
+                        }, 300);
+                    });
+                </script>
+                <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>
+                <script>
+                    (() => {
+                        if (!window.signalR) return;
+                        const deptCode = '@Model.ActiveDepartmentCode';
+                        const connection = new signalR.HubConnectionBuilder()
+                            .withUrl('/hubs/queue')
+                            .withAutomaticReconnect()
+                            .build();
+
+                        let suppressSignalRUntil = 0;
+                        let recallCooldownUntil = 0;
+                        let recallTimerId = null;
+
+                        function updateRecallButton() {
+                            const btn = document.getElementById('recallBtn');
+                            const label = btn?.querySelector('[data-recall-label]');
+                            if (!btn || !label) return;
+
+                            const remainingMs = recallCooldownUntil - Date.now();
+                            if (remainingMs > 0) {
+                                const secs = Math.ceil(remainingMs / 1000);
+                                btn.disabled = true;
+                                btn.classList.add('text-muted', 'bg-body-tertiary');
+                                btn.classList.remove('bg-white');
+                                label.textContent = `Recall (${secs}s)`;
+                            } else {
+                                btn.disabled = false;
+                                btn.classList.remove('text-muted', 'bg-body-tertiary');
+                                btn.classList.add('bg-white');
+                                label.textContent = 'Recall';
+                                if (recallTimerId) {
+                                    clearInterval(recallTimerId);
+                                    recallTimerId = null;
+                                }
+                            }
+                        }
+
+                        function startRecallCooldown() {
+                            recallCooldownUntil = Date.now() + 10000;
+                            updateRecallButton();
+                            if (recallTimerId) clearInterval(recallTimerId);
+                            recallTimerId = setInterval(updateRecallButton, 250);
+                        }
+
+                        document.body.addEventListener('htmx:beforeRequest', (e) => {
+                            if (e.detail?.requestConfig?.verb === 'post') {
+                                suppressSignalRUntil = Date.now() + 1500;
+                            }
+                            if (e.detail?.elt?.matches?.('[data-recall-form]')) {
+                                startRecallCooldown();
+                            }
+                        });
+
+                        document.body.addEventListener('htmx:afterSwap', () => {
+                            if (recallCooldownUntil > Date.now()) {
+                                updateRecallButton();
+                            }
+                        });
+
+                        connection.on('QueueUpdated', () => {
+                            if (Date.now() < suppressSignalRUntil) return;
+                            if (window.htmx && document.getElementById('deskBoardContent')) {
+                                htmx.ajax('GET', window.location.href, {
+                                    target: '#deskBoardContent',
+                                    select: '#deskBoardContent',
+                                    swap: 'outerHTML'
+                                });
+                            } else {
+                                window.location.reload();
+                            }
+                        });
+
+                        connection.start()
+                            .then(() => connection.invoke('JoinDepartmentGroup', deptCode))
+                            .catch(console.error);
+                    })();
+                </script>
+            }

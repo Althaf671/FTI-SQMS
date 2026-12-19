@@ -1,0 +1,100 @@
+# CD FTI-SQMS:
+# 1. Build Docker image linux/amd64 di GitHub Actions -> push ke GHCR.
+# 2. SSH ke VPS -> pull image terbaru -> jalankan scripts/deployment/deploy.sh.
+#
+# GitHub Repository Secrets yang diperlukan:
+# - VPS_HOST     : IP atau domain VPS
+# - VPS_USER     : user SSH (mis. deploy)
+# - VPS_SSH_KEY  : private key SSH
+# - VPS_PORT     : port SSH (default 22)
+# - VPS_APP_DIR  : direktori repo di VPS (mis. /var/www/FTI-SQMS)
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'nginx/**'
+      - 'mosquitto/config/mosquitto.conf'
+      - 'scripts/deployment/**'
+      - 'FtiSqms.slnx'
+      - 'Directory.*.props'
+      - 'dockerfile'
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/cd.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/fti-sqms
+
+jobs:
+  build-and-push:
+    name: Build & Push Docker Image (linux/amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lowercase image name
+        id: meta
+        run: echo "image=${REGISTRY}/$(echo "${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Production VPS
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            cd "${{ secrets.VPS_APP_DIR }}"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            chmod +x scripts/deployment/deploy.sh
+            ./scripts/deployment/deploy.sh

@@ -1,0 +1,101 @@
+@using FTI.SQMS.Web.SharedKernel.Extensions
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@{
+    var userName = User.Identity?.Name?.ToPascalCaseWithSpaces() ?? "Vendor";
+    var userEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Vendor";
+
+    const string avatarUrl =
+        "https://res.cloudinary.com/hmh0m4ge/image/upload/v1794850202/Screenshot_2026-11-17_at_00.29.51.png";
+}
+
+<header
+    class="app-header bg-white border-bottom d-flex align-items-center justify-content-between gap-3 flex-shrink-0 px-3 px-lg-4">
+
+    @* Left: breadcrumbs *@
+    <div class="app-header__left d-flex align-items-center gap-2 overflow-hidden">
+        @await Html.PartialAsync("~/Pages/Shared/_Breadcrumbs.cshtml")
+    </div>
+
+    @* Right: actions *@
+    <div class="app-header__actions d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+
+        @* Akun *@
+        <div class="dropdown ms-1">
+            <button type="button" class="hdr-user btn d-flex align-items-center gap-2" data-bs-toggle="dropdown"
+                    data-bs-offset="0,8" aria-expanded="false" aria-label="Menu akun">
+
+                <img src="@avatarUrl" class="hdr-user__avatar" alt="" draggable="false" />
+
+                <span class="hdr-user__meta d-none d-md-flex flex-column text-start">
+                    <span class="hdr-user__name">
+                        @userName.Ellipsis(10)
+                    </span>
+
+                    <span class="hdr-user__role">
+                        <i class="ph-duotone ph-shield-check"></i>
+                        @userRole
+                    </span>
+                </span>
+
+                <i class="ph-duotone ph-caret-down hdr-user__chevron d-none d-md-block"></i>
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end hdr-user-menu shadow border-0 rounded-3 px-2 py-1">
+                <li class="hdr-user-menu__identity px-3 pt-2 pb-1">
+                    <div class="fw-semibold text-break">@userName</div>
+
+                    @if (!string.IsNullOrWhiteSpace(userEmail))
+                    {
+                        <div class="text-secondary small text-break">
+                            @userEmail
+                        </div>
+                    }
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider" />
+                </li>
+
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="/vendor-console/settings/profile">
+                        <i class="ph-duotone ph-user"></i>
+                        Profil Saya
+                    </a>
+                </li>
+
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="/vendor-console/settings">
+                        <i class="ph-duotone ph-gear"></i>
+                        Pengaturan Akun
+                    </a>
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider" />
+                </li>
+
+                <li>
+                    <form method="post" asp-page="/Identity/Logout" hx-boost="false">
+                        <button type="submit" class="dropdown-item d-flex align-items-center gap-3 text-danger">
+                            <i class="ph-duotone ph-sign-out"></i>
+                            Log out
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+
+        @* Sidebar mobile *@
+        <button type="button" class="hdr-btn btn border-0 d-lg-none" data-bs-toggle="offcanvas"
+                data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas" aria-label="Buka menu">
+            <i class="ph-duotone ph-list hdr-icon"></i>
+        </button>
+
+    </div>
+</header>

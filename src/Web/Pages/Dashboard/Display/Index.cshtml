@@ -1,0 +1,22 @@
+@page "/dashboard/display"
+
+@{
+    ViewData["Title"] = "Layar TV";
+}
+
+<div class="d-flex flex-column gap-3 flex-grow-1">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h1 class="h4 fw-semibold mb-0">Pratinjau Layar TV</h1>
+            <p class="text-muted small mb-0 mt-1">Tampilan real-time ruang tunggu yang dilihat mahasiswa.</p>
+        </div>
+        <a href="/display" target="_blank" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrows-out"></i>
+            <span>Buka Layar Penuh</span>
+        </a>
+    </div>
+
+    <div class="card rounded-4 border shadow-sm overflow-hidden flex-grow-1" style="min-height: 70vh;">
+        <iframe src="/display" title="Pratinjau Layar TV Antrean" class="w-100 h-100 border-0" style="min-height: 70vh;"></iframe>
+    </div>
+</div>

@@ -1,0 +1,310 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/exceptions"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model ExceptionsModel
+
+@{
+    ViewData["Title"] = "Exceptions";
+    ViewData["BreadcrumbLast"] = "Exceptions";
+
+    var snap = Model.Snapshot;
+    var lastOccured = snap.LastOccuredUtc.HasValue
+        ? snap.LastOccuredUtc.Value.ToLocalTime().ToString("HH:mm:ss")
+        : "-";
+
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Total Exceptions",
+            Value = snap.TotalExceptions.ToString("N0"),
+            Subtitle = $"Sejak {snap.StartedAtUtc.ToLocalTime():HH:mm}",
+            Icon = "ph-warning-circle",
+            Accent = snap.TotalExceptions > 0 ? "danger" : "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Tipe Error Unik",
+            Value = snap.UniqueTypeCount.ToString("N0"),
+            Subtitle = "Berdasarkan nama class exception",
+            Icon = "ph-bug",
+            Accent = snap.UniqueTypeCount > 0 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Terakhir Terjadi",
+            Value = lastOccured,
+            Subtitle = snap.LastOccuredUtc.HasValue ? snap.LastOccuredUtc.Value.ToLocalTime().ToString("dd MMM yyyy") : "Belum ada error",
+            Icon = "ph-clock",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Buffer Exception",
+            Value = snap.BufferCount.ToString(),
+            ValueLimit = snap.BufferCapacity.ToString(),
+            Subtitle = "Disimpan di memori (RingBuffer)",
+            Icon = "ph-stack",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Exceptions</h1>
+                <span
+                    class="badge rounded-pill mt-1 @(snap.TotalExceptions == 0 ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis") fw-normal"
+                    style="font-size: 0.75rem;">
+                    @(snap.TotalExceptions == 0 ? "Bersih" : $"{snap.TotalExceptions} error")
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Lacak unhandled exception, route penyebab, Trace ID, dan stack trace lengkap secara real-time.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/exceptions"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+        </div>
+    </header>
+
+    @* 4 Metric Cards *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Full-Width Time-Series Chart *@
+    @await Html.PartialAsync("~/Pages/Shared/_TimeSeriesChart.cshtml", Model.ExceptionChart)
+
+    @* Top Exceptions (Grouped) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header
+            class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Top Exceptions</h2>
+                <p class="text-muted small mb-0">
+                    Dikelompokkan berdasarkan tipe exception dan path endpoint.
+                </p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                Top @snap.TopExceptions.Count
+            </span>
+        </header>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Tipe Exception</th>
+                        <th class="py-3 fw-medium">Path</th>
+                        <th class="py-3 fw-medium">Pesan Terakhir</th>
+                        <th class="text-end py-3 fw-medium">Jumlah</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Terakhir</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.TopExceptions.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted small py-4">
+                                Belum ada exception yang tercatat. Aplikasi berjalan normal.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var grp in snap.TopExceptions)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <span
+                                        class="badge rounded-pill bg-danger-subtle text-danger-emphasis font-monospace fw-medium">
+                                        @grp.ExceptionType
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace" style="font-size: 0.85rem;">@grp.Path</td>
+                                <td class="py-3 text-muted text-truncate" style="max-width: 340px; font-size: 0.85rem;"
+                                    title="@grp.LastMessage">
+                                    @grp.LastMessage
+                                </td>
+                                <td class="text-end py-3 small fw-semibold">@grp.Count.ToString("N0")</td>
+                                <td class="text-end pe-4 py-3 small text-muted text-nowrap">
+                                    @grp.LastOccuredUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* Recent Exceptions (Scrollable + Detail Modal) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header
+            class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Exception Terbaru</h2>
+                <p class="text-muted small mb-0">
+                    Klik tombol Detail untuk melihat stack trace lengkap dan Trace ID.
+                </p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.BufferCount / @snap.BufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Exception</th>
+                        <th class="py-3 fw-medium">Request</th>
+                        <th class="py-3 fw-medium">Pengguna</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.RecentExceptions.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted small py-4">
+                                Belum ada exception yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var ex in snap.RecentExceptions)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @ex.TimestampUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <div class="fw-medium small text-danger font-monospace">@ex.ExceptionType</div>
+                                    <div class="text-muted text-truncate" style="max-width: 340px; font-size: 0.85rem;"
+                                         title="@ex.Message">
+                                        @ex.Message
+                                    </div>
+                                </td>
+                                <td class="py-3">
+                                    <span
+                                        class="badge rounded-pill @ExceptionsModel.GetMethodBadgeClass(ex.Method) font-monospace fw-medium me-1">
+                                        @ex.Method
+                                    </span>
+                                    <span class="font-monospace" style="font-size: 0.85rem;">@ex.Path</span>
+                                </td>
+                                <td class="py-3 small text-muted">@(ex.UserName ?? "Anonymous")</td>
+                                <td class="text-end pe-4 py-3">
+                                    <button type="button"
+                                            class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                            data-bs-toggle="modal" data-bs-target="#exModal-@ex.Id">
+                                        <i class="ph-duotone ph-eye"></i>
+                                        <span>Detail</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+@* Stack Trace Modals *@
+@foreach (var ex in snap.RecentExceptions)
+{
+    <div class="modal fade" id="exModal-@ex.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <div>
+                        <h5 class="modal-title h6 fw-semibold font-monospace text-danger mb-0">@ex.FullTypeName</h5>
+                        <div class="small text-muted">@ex.TimestampUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div class="row g-3 small">
+                        <div class="col-md-6">
+                            <div class="text-muted mb-1">Endpoint</div>
+                            <div class="font-monospace fw-medium">@ex.Method @ex.Path</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted mb-1">Pengguna</div>
+                            <div class="fw-medium">@(ex.UserName ?? "Anonymous")</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted mb-1">Trace ID</div>
+                            <div class="font-monospace text-truncate" title="@ex.TraceId">@(ex.TraceId ?? "-")</div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-danger-subtle text-danger-emphasis small">
+                        <strong>Pesan:</strong> @ex.Message
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(ex.InnerException))
+                    {
+                        <div class="p-3 rounded-3 bg-light border small">
+                            <div class="text-muted mb-1">Inner Exception</div>
+                            <div class="font-monospace">@ex.InnerException</div>
+                        </div>
+                    }
+
+                    <div>
+                        <div class="text-muted mb-1">Stack Trace</div>
+                        <pre class="p-3 rounded-3 bg-dark text-light small mb-0 overflow-auto"
+                             style="max-height: 300px; font-size: 0.76rem;">@(ex.StackTrace ?? "(tidak tersedia)")</pre>
+                    </div>
+                </div>
+                <div class="modal-footer px-4 py-3 border-top">
+                    <button type="button" class="btn btn-sm bg-white border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+    <style>
+        .infra-metrics .metric-card .text-heading-lg {
+            font-size: 1.5rem !important;
+        }
+    </style>
+}

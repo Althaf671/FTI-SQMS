@@ -1,0 +1,47 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/settings"
+@model FTI.SQMS.Web.Pages.VendorConsole.SettingsModel
+
+@{
+    ViewData["Title"] = "Pengaturan Vendor";
+    ViewData["BreadcrumbLast"] = "Pengaturan";
+
+    var items = new List<(string Icon, string Title, string Desc, string Url)>
+    {
+        ("ph-user", "Profil Vendor", "Identitas akun vendor yang tampil di Vendor Console.", "/vendor-console/settings/profile"),
+        ("ph-shield-check", "Login & Keamanan", "Kata sandi, sesi aktif, dan verifikasi dua langkah (2FA).", "/vendor-console/settings/auth"),
+        ("ph-clock-counter-clockwise", "Log Aktivitas", "Riwayat aksi dan perubahan data di seluruh sistem.", "/vendor-console/settings/audit-log")
+    };
+}
+
+<div class="settings-page item-detail d-flex flex-column gap-4">
+    <section class="settings-hub card shadow-sm border rounded-4 overflow-hidden">
+        <header class="settings-hub__head">
+            <h1 class="settings-hub__title">Pengaturan Vendor</h1>
+            <p class="settings-hub__desc">Kelola profil, keamanan 2FA, sesi aktif, dan log aktivitas.</p>
+        </header>
+
+        <nav class="settings-hub__list" aria-label="Menu pengaturan vendor">
+            @foreach (var item in items)
+            {
+                <a href="@item.Url" class="settings-hub__item">
+                    <span class="settings-hub__icon">
+                        <i class="ph-duotone @item.Icon"></i>
+                    </span>
+
+                    <span class="settings-hub__text">
+                        <span class="settings-hub__label">@item.Title</span>
+                        <span class="settings-hub__sub">@item.Desc</span>
+                    </span>
+
+                    <i class="ph-duotone ph-caret-right settings-hub__chevron"></i>
+                </a>
+            }
+        </nav>
+    </section>
+</div>

@@ -1,0 +1,167 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@using FTI.SQMS.Web.SharedKernel.Enums
+@using FTI.SQMS.Web.SharedKernel.Extensions
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model MetricViewModel
+
+@{
+    var renderValueLimit = Model.ValueLimit is not null
+        ? "/" + Model.ValueLimit
+        : "";
+
+    var isEmpty = Model.Value.Digits() == "0";
+
+    var uid = Guid.NewGuid().ToString("N")[..8];
+    var modalId = $"metricDetailModal-{uid}";
+    var labelId = $"metricDetailLabel-{uid}";
+
+    var isMoney = Model.Value.ToString().Contains("Rp");
+    var valueSize = isMoney ? "fs-3" : "fs-2";
+
+    var isFilterable = !string.IsNullOrWhiteSpace(Model.FilterKey) && !string.IsNullOrWhiteSpace(Model.FilterValue);
+    var accentClass = string.IsNullOrWhiteSpace(Model.Accent) ? "" : $"metric-card--{Model.Accent}";
+    var filterClass = isFilterable ? "metric-card--filterable" : "";
+    var isPhosphor = Model.Icon?.StartsWith("ph-", StringComparison.OrdinalIgnoreCase) == true;
+}
+
+<article
+    class="card shadow-sm metric-card @accentClass @filterClass d-flex flex-column flex-grow-1 w-100 h-100 @(Model.ShowDetailAction ? "overflow-hidden p-0" : "px-2 pt-2 pb-0")"
+    @(isFilterable ? $"data-metric-filter-key={Model.FilterKey} data-metric-filter-value={Model.FilterValue} role=button tabindex=0" : "")>
+
+    @if (Model.ShowDetailAction)
+    {
+        <div class="metric-card__body pt-3 px-3 @(Model.ShowDetailFooter ? "pb-2" : "pb-3") d-flex flex-column flex-grow-1">
+            @* upper *@
+            <header class="d-flex justify-content-between align-items-center py-0 mb-2" style="min-height: 24px;">
+                <p class="text-lg text-muted mb-0">@Model.Title</p>
+                @if (isPhosphor)
+                {
+                    <i class="ph-duotone @Model.Icon metric-card__icon"></i>
+                }
+                else
+                {
+                    <i class="metric-card__icon" data-lucide="@Model.Icon"></i>
+                }
+            </header>
+
+            @* center *@
+            <div class="d-flex align-items-center">
+                @if (isEmpty)
+                {
+                    <span style="padding-block: 0.10rem;" class="text-heading-lg fs-2">0</span>
+                }
+                else
+                {
+                    <span style="padding-block: 0.10rem;" class=" text-heading-lg @valueSize text-nowrap">
+                        @Model.Value@renderValueLimit
+                    </span>
+                }
+            </div>
+
+            @* subtitle *@
+            @if (Model.Subtitle is not null)
+            {
+                <p class="metric-card__subtitle text-xs mt-1 mb-0">@Model.Subtitle</p>
+            }
+        </div>
+
+        @if (Model.ShowDetailFooter)
+        {
+            @* footer curtain *@
+            <footer class="metric-card__footer d-flex align-items-center px-3 py-1">
+                <button type="button" class="metric-card__detail-btn w-100 justify-content-between py-1" data-bs-toggle="modal"
+                        data-bs-target="#@modalId" onclick="event.stopPropagation()">
+                    <span>Lihat detail</span>
+                    <i class="ph-duotone ph-arrow-up-right"></i>
+                </button>
+            </footer>
+        }
+    }
+    else
+    {
+        @* upper *@
+        <header class="d-flex justify-content-between align-items-center py-0" style="min-height: 28px;">
+            <p class="text-lg text-muted mb-0">@Model.Title</p>
+            <button type="button" class="btn-none" data-bs-toggle="modal" data-bs-target="#@modalId"
+                    aria-label="Detail @Model.Title">
+                <i class="ph-duotone ph-caret-right text-muted mt-1"></i>
+            </button>
+        </header>
+
+        @* center *@
+        <div class="d-flex align-items-center" style="min-height: 44px;">
+            @if (isEmpty)
+            {
+                <span class="text-heading-lg py-0 fs-2">0</span>
+            }
+            else
+            {
+                <span class="text-heading-lg py-0 @valueSize text-nowrap">
+                    @Model.Value@renderValueLimit
+                </span>
+            }
+        </div>
+
+        @* footer *@
+        <footer class="d-flex justify-content-between text-xs align-items-center mt-auto pt-2">
+            @if (!isEmpty && Model.Trend == MetricTrend.Positive)
+            {
+                <div class="mt-1"><span class="text-success">+@Model.TrendValue</span> <span class="text-muted">hari ini</span>
+                </div>
+            }
+            else
+            {
+                <span class="mt-1">Belum ada data baru</span>
+            }
+            @if (isPhosphor)
+            {
+                <i class="ph-duotone @Model.Icon text-muted"></i>
+            }
+            else
+            {
+                <i class="text-muted" data-lucide="@Model.Icon"></i>
+            }
+        </footer>
+    }
+
+</article>
+
+<div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@labelId" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content rounded-3">
+            <div class="modal-header bg-body-tertiary">
+                <div class="d-flex gap-2 align-items-center">
+                    @if (isPhosphor)
+                    {
+                        <i class="ph-duotone @Model.Icon text-muted"></i>
+                    }
+                    else
+                    {
+                        <i class="text-muted" data-lucide="@Model.Icon"></i>
+                    }
+                    <h5 class="modal-title" id="@labelId">@Model.Title</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-baseline justify-content-between border-bottom pb-3">
+                    <span class="fs-2 fw-semibold text-dark">@Model.Value@renderValueLimit</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+                    {
+                        <span class="small text-muted">@Model.Subtitle</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="text-muted mb-0">@Model.Description</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

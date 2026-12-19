@@ -1,0 +1,68 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <script type="importmap"></script>
+
+    @* Htmx registry *@
+    <meta name="htmx-config" content='{"scrollIntoViewOnBoost": false, "historyCacheSize": 0}' />
+    <script src="~/lib/htmx/dist/htmx.min.js" asp-append-version="true"></script>
+
+    @* Lucide registry *@
+    <script src="~/lib/lucide/dist/umd/lucide.min.js" asp-append-version="true"></script>
+
+    @* Phosphor Icons registry *@
+    <link rel="stylesheet" href="~/lib/phosphor-icons/src/duotone/style.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/phosphor-icons/src/regular/style.css" asp-append-version="true" />
+
+    @* Google font *@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+    href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400..700&display=swap"
+    rel="stylesheet">
+
+    @* jQuery, Bootstrap, and Css registry *@
+    <script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Web.styles.css" asp-append-version="true" />
+
+    @* Shared components registry *@
+    <link rel="stylesheet" href="~/lib/quill/dist/quill.snow.css" asp-append-version="true" />
+    <script src="~/lib/quill/dist/quill.js" asp-append-version="true" defer></script>
+    <script src="~/js/richtext-editor.js" asp-append-version="true" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/navigation-sidebar.js" asp-append-version="true" defer></script>
+    <script src="~/js/command-palette.js" asp-append-version="true" defer></script>
+
+    @* Additional header tags *@
+    @await RenderSectionAsync("Head", required: false)
+
+    <title>@ViewData["Title"] - FTI-SQMS</title>
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+    @if (ViewData["NotyfInMain"] as bool? != true)
+    {
+        @await Component.InvokeAsync("Notyf")
+    }
+
+    <div class="container-fluid px-0">
+        <div role="main">
+            @RenderBody()
+        </div>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+
+</html>

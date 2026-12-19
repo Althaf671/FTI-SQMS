@@ -1,0 +1,252 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/outgoing-request"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model OutgoingRequestsModel
+
+@{
+    ViewData["Title"] = "Outgoing Requests";
+    ViewData["BreadcrumbLast"] = "Outgoing Requests";
+
+    var snap = Model.Snapshot;
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Total Outgoing",
+            Value = snap.TotalRequests.ToString("N0"),
+            Subtitle = $"Sejak {snap.StartedAtUtc.ToLocalTime():HH:mm}",
+            Icon = "ph-paper-plane-tilt",
+            Accent = "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Rata-rata Durasi",
+            Value = $"{snap.AverageDurationInMs:0.#} ms",
+            Subtitle = "Waktu respons API eksternal",
+            Icon = "ph-gauge",
+            Accent = snap.AverageDurationInMs >= 1500 ? "danger" : snap.AverageDurationInMs >= 600 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Gagal / Timeout",
+            Value = snap.FailedCount.ToString("N0"),
+            Subtitle = "HTTP 4xx/5xx atau koneksi gagal",
+            Icon = "ph-warning-circle",
+            Accent = snap.FailedCount > 0 ? "danger" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Buffer",
+            Value = snap.BufferCount.ToString(),
+            ValueLimit = snap.BufferCapacity.ToString(),
+            Subtitle = $"{snap.TopHosts.Count} host eksternal tercatat",
+            Icon = "ph-stack",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Outgoing Requests</h1>
+                <span class="badge rounded-pill mt-1 bg-success-subtle text-success-emphasis fw-normal"
+                      style="font-size: 0.75rem;">
+                    Live
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Pantau panggilan HTTP keluar dari Barcelle ke layanan eksternal (Cloudinary, API pihak ketiga, dll.).
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/outgoing-request?range=@Model.Range"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+        </div>
+    </header>
+
+    @* 4 Metric Cards *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Full-Width Time-Series Chart *@
+    @await Html.PartialAsync("~/Pages/Shared/_TimeSeriesChart.cshtml", Model.OutgoingChart)
+
+    @* Top External Hosts *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Top External Hosts</h2>
+                <p class="text-muted small mb-0">
+                    Rekap panggilan keluar per domain layanan eksternal.
+                </p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.TopHosts.Count host
+            </span>
+        </header>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Host</th>
+                        <th class="text-end py-3 fw-medium">Total Hit</th>
+                        <th class="text-end py-3 fw-medium">Rata-rata</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Gagal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.TopHosts.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted small py-4">
+                                Belum ada panggilan HTTP keluar yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var h in snap.TopHosts)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 font-monospace" style="font-size: 0.85rem;">@h.Host</td>
+                                <td class="text-end py-3 small fw-medium">@h.HitCount.ToString("N0")</td>
+                                <td class="text-end py-3 small text-muted">@h.AverageDurationInMs.ToString("0.#") ms</td>
+                                <td class="text-end pe-4 py-3 small">
+                                    @if (h.ErrorCount > 0)
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium">
+                                            @h.ErrorCount
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* Recent Outgoing Requests *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Outgoing Request Terbaru</h2>
+                <p class="text-muted small mb-0">
+                    Menampilkan hingga @snap.BufferCapacity panggilan HTTP keluar terbaru.
+                </p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.BufferCount / @snap.BufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Method</th>
+                        <th class="py-3 fw-medium">Target</th>
+                        <th class="py-3 fw-medium">Status</th>
+                        <th class="py-3 fw-medium">Pemanggil</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Durasi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.RecentRequests.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted small py-4">
+                                Belum ada outgoing request yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var req in snap.RecentRequests)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @req.TimestampUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @OutgoingRequestsModel.GetMethodBadgeClass(req.Method) font-monospace fw-medium">
+                                        @req.Method
+                                    </span>
+                                </td>
+                                <td class="py-3">
+                                    <div class="font-monospace fw-medium" style="font-size: 0.82rem;">@req.Host</div>
+                                    <div class="font-monospace text-muted text-truncate" style="max-width: 340px; font-size: 0.78rem;" title="@req.Path">
+                                        @req.Path
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(req.ErrorMessage))
+                                    {
+                                        <div class="small text-danger text-truncate" style="max-width: 340px; font-size: 0.76rem;" title="@req.ErrorMessage">
+                                            @req.ErrorMessage
+                                        </div>
+                                    }
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @OutgoingRequestsModel.GetStatusBadgeClass(req.StatusCode, req.IsFailed) font-monospace fw-medium">
+                                        @(req.StatusCode?.ToString() ?? "ERR")
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace text-muted text-truncate" style="max-width: 220px; font-size: 0.78rem;" title="@req.Caller">
+                                    @req.Caller
+                                </td>
+                                <td class="text-end pe-4 py-3 small fw-medium text-nowrap">@req.DurationMs.ToString("0.#") ms</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+@section Styles {
+    <style>
+        .infra-metrics .metric-card .text-heading-lg {
+            font-size: 1.5rem !important;
+        }
+    </style>
+}

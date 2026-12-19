@@ -1,0 +1,153 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/Error/{statusCode:int?}"
+@using FTI.SQMS.Web.Pages
+@model ErrorModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.StatusCode | @Model.Title — FTI-SQMS</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/phosphor-icons/src/duotone/style.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+
+<body class="err-body">
+    <div class="err-shell px-3 px-md-5 py-1">
+
+        @* Top bar *@
+        <header class="err-topbar d-flex align-items-center justify-content-between gap-3 mt-2">
+            <a href="/" class="d-inline-flex align-items-center text-decoration-none">
+                <img src="https://res.cloudinary.com/dyxqjq1yp/image/upload/v1797615196/fti-logo_a3sjcu.png"
+                     alt="FTI SQMS"
+                     style="max-width: 50px; max-height: 50px; margin-left: -0.75rem; object-fit: contain;" />
+            </a>
+
+            <div class="d-flex align-items-center gap-2">
+                @if (Model.ShowDetails)
+                {
+                    <button type="button"
+                            class="btn bg-white border px-2 py-1 d-inline-flex align-items-center gap-2 text-muted"
+                            data-bs-toggle="modal" data-bs-target="#errorDetailModal">
+                        <i class="ph-duotone ph-bug"></i>
+                        <span>Detail Verbose</span>
+                    </button>
+                }
+                <button type="button" class="btn bg-white border px-2 py-1 d-inline-flex align-items-center gap-2"
+                        onclick="history.back()">
+                    <i class="ph-duotone ph-arrow-left"></i>
+                    <span>Halaman Sebelumnya</span>
+                </button>
+            </div>
+        </header>
+
+        @* Center message *@
+        <main class="err-center px-3">
+            <h1 class="err-title mb-3">
+                @Model.StatusCode<span class="err-title-sep" aria-hidden="true"></span>@Model.Title
+            </h1>
+            <p class="text-muted fs-6 mb-4 lh-base">
+                @Model.Message
+            </p>
+            <a href="/" class="btn btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2">
+                <span>Kembali ke Beranda</span>
+            </a>
+        </main>
+
+        @* Subtle footer Request ID *@
+        <footer class="err-topbar text-center small text-muted" style="font-size: 0.75rem;">
+            ID Permintaan: <code class="text-muted">@Model.RequestId</code>
+        </footer>
+
+        @* Giant faded background watermark *@
+        <div class="err-watermark" aria-hidden="true">@Model.StatusCode</div>
+    </div>
+
+    @if (Model.ShowDetails)
+    {
+        <div class="modal fade" id="errorDetailModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content rounded-4">
+                    <div class="modal-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ph-duotone ph-bug text-danger"></i>
+                            <h5 class="modal-title fw-semibold">Detail Error Verbose (@Model.StatusCode)</h5>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body d-flex flex-column gap-3 small">
+                        <div class="row g-2 border rounded-3 p-3 bg-body-tertiary">
+                            <div class="col-12 col-md-6">
+                                <div class="text-muted">Path / Target</div>
+                                <code class="text-break">@(Model.RequestPath ?? "-")</code>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="text-muted">Request ID</div>
+                                <code class="text-break">@Model.RequestId</code>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="text-muted">Pengguna</div>
+                                <div class="fw-medium">@Model.CurrentUser</div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="text-muted">Role</div>
+                                <div class="fw-medium">@Model.CurrentRoles</div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.ExceptionType))
+                        {
+                            <div>
+                                <div class="text-muted mb-1">Exception</div>
+                                <div class="fw-semibold text-danger">@Model.ExceptionType</div>
+                                <div class="mt-1">@Model.ExceptionMessage</div>
+                            </div>
+
+                            <div>
+                                <div class="text-muted mb-1">Stack Trace</div>
+                                <pre id="stackTrace"
+                                     class="err-trace bg-dark text-light p-3 rounded-3 mb-0">@Model.StackTrace</pre>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-muted">
+                                Tidak ada exception (status HTTP @Model.StatusCode dari routing / otorisasi).
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        @if (!string.IsNullOrWhiteSpace(Model.StackTrace))
+                        {
+                            <button type="button" class="btn bg-white border" id="copyStack">Salin Stack Trace</button>
+                        }
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('copyStack')?.addEventListener('click', (e) => {
+            const trace = document.getElementById('stackTrace');
+            if (!trace) return;
+            navigator.clipboard.writeText(trace.innerText);
+            e.target.textContent = 'Tersalin!';
+        });
+    </script>
+</body>
+
+</html>

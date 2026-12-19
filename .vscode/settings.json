@@ -1,0 +1,8 @@
+{
+    "editor.formatOnSave": true,
+    "files.associations": {
+        "Makefile": "makefile",
+        "*.conf": "nginx"
+    },
+    "C_Cpp.errorSquiggles": "disabled"
+}

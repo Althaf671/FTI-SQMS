@@ -1,0 +1,26 @@
+@use "../tokens" as *;
+
+.vc-infra-metric {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+}
+
+.vc-infra-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #71717a;
+        border-bottom: 1px solid #e4e4e7;
+    }
+
+    td {
+        font-variant-numeric: tabular-nums;
+        border-bottom: 1px solid #f4f4f5;
+        vertical-align: middle;
+    }
+}

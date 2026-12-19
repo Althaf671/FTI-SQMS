@@ -1,0 +1,440 @@
+@page "/dashboard/admin/status"
+@using FTI.SQMS.Web.Modules.Departments.Common.Enums
+@using FTI.SQMS.Web.Modules.Devices.Common.Enums
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+@model FTI.SQMS.Web.Pages.Dashboard.Admin.Status.IndexModel
+
+@{
+    ViewData["Title"] = "Status Loket & Perangkat IoT";
+}
+
+<div class="d-flex flex-column gap-4">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h1 class="h4 fw-semibold mb-0">Status Loket &amp; Perangkat IoT</h1>
+            <p class="text-muted small mb-0 mt-1">
+                Pantau kondisi operasional meja layanan, penugasan admin, dan status perangkat kiosk IoT.
+            </p>
+        </div>
+
+        @if (Model.IsSuperAdmin)
+        {
+            <form method="get" action="/dashboard/admin/status" hx-boost="false" class="d-inline-block"
+                  style="min-width: 210px;" onchange="this.submit()">
+                @await Html.PartialAsync("~/Pages/Shared/_Dropdown.cshtml", new DropdownViewModel
+                {
+                    Id = "deptSwitchStatus",
+                    Name = "dept",
+                    SelectedValue = Model.ActiveDepartmentCode,
+                    Placeholder = "Pilih Prodi",
+                    Searchable = false,
+                    Items =
+                    [
+                        new DropdownItem { Value = "ALL", Label = "Semua Program Studi" },
+                        new DropdownItem { Value = "SI", Label = "Sistem Informasi" },
+                        new DropdownItem { Value = "IF", Label = "Informatika" },
+                        new DropdownItem { Value = "TEKKOM", Label = "Teknik Komputer" }
+                    ]
+                })
+            </form>
+        }
+    </div>
+
+    <div class="row g-3">
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Loket Buka",
+                Value = Model.OpenDeskCount.ToString(),
+                ValueLimit = Model.Desks.Count.ToString(),
+                Subtitle = "Loket aktif melayani",
+                Description = "Jumlah meja layanan yang saat ini berstatus Open dan aktif menerima antrean mahasiswa.",
+                Icon = "ph-desktop",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Loket Istirahat",
+                Value = Model.PausedDeskCount.ToString(),
+                Subtitle = "Sedang jeda sementara",
+                Description = "Jumlah meja layanan yang sedang berstatus Paused. Mahasiswa tetap dapat mengambil nomor antrean baru.",
+                Icon = "ph-pause-circle",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Perangkat IoT",
+                Value = Model.OnlineDeviceCount.ToString(),
+                ValueLimit = Model.Devices.Count.ToString(),
+                Subtitle = "Kiosk terhubung (MQTT)",
+                Description = "Jumlah perangkat kiosk ESP32 atau simulator yang mengirimkan heartbeat aktif ke broker MQTT.",
+                Icon = "ph-cpu",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Broker MQTT",
+                Value = "Standby",
+                Subtitle = "HiveMQ",
+                Description = "Status koneksi worker MQTTnet ke broker HiveMQ eksternal untuk menerima telemetry heartbeat dan LWT perangkat.",
+                Icon = "ph-broadcast",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+            <section class="card rounded-4 border shadow-sm">
+                <header
+                    class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                    <div>
+                        <h2 class="h6 fw-medium mb-0 text-dark">Daftar Loket Layanan</h2>
+                        <small class="text-muted">Status operasional dan penugasan admin prodi</small>
+                    </div>
+                    <span class="badge rounded-pill text-bg-light border text-muted fw-normal">@Model.Desks.Count
+                        loket</span>
+                    </header>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr class="small text-muted">
+                                    <th class="ps-4 fw-normal">Loket</th>
+                                    <th class="fw-normal">Prodi</th>
+                                    <th class="fw-normal">Status</th>
+                                    <th class="fw-normal">Admin Bertugas</th>
+                                    <th class="pe-4 text-end fw-normal">Kontrol</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var desk in Model.Desks)
+                                {
+                                    var (dotClass, statusLabel) = desk.Status switch
+                                    {
+                                        ServiceDeskStatus.Open => ("bg-success", "Buka"),
+                                        ServiceDeskStatus.Paused => ("bg-warning", "Istirahat"),
+                                        _ => ("bg-secondary", "Tutup")
+                                    };
+
+                                    <tr>
+                                        <td class="ps-4">
+                                            <div class="fw-medium text-dark">@desk.Name</div>
+                                            <div class="small text-muted">@desk.Code</div>
+                                        </td>
+                                        <td>
+                                            <span
+                                                class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-medium px-2 py-1"
+                                                style="font-size: 0.76rem;">
+                                                @desk.DepartmentCode
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="d-inline-flex align-items-center gap-2 small fw-medium text-dark">
+                                                <span class="rounded-circle @dotClass"
+                                                      style="width:7px;height:7px;display:inline-block;"></span>
+                                                <span>@statusLabel</span>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (Model.IsSuperAdmin)
+                                            {
+                                                <form method="post" asp-page-handler="AssignAdmin" hx-boost="false">
+                                                    <input type="hidden" name="serviceDeskId" value="@desk.Id" />
+                                                    <input type="hidden" name="dept" value="@Model.ActiveDepartmentCode" />
+                                                    <select name="assignedAdminUserId" class="form-select form-select-sm"
+                                                            style="max-width: 155px;" onchange="this.form.submit()">
+                                                        <option value="">Tidak ada</option>
+                                                        @foreach (var admin in Model.AdminOptions)
+                                                        {
+                                                            <option value="@admin.Id" selected="@(desk.AssignedAdminUserId == admin.Id)">
+                                                                @admin.Label
+                                                            </option>
+                                                        }
+                                                    </select>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="small text-muted">@desk.AssignedAdminName</span>
+                                            }
+                                        </td>
+                                        <td class="pe-4 text-end">
+                                            <div class="dropdown">
+                                                <button type="button"
+                                                        class="btn btn-sm bg-white border p-1 d-inline-flex align-items-center justify-content-center"
+                                                        style="width: 30px; height: 30px;" data-bs-toggle="dropdown"
+                                                        data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                                                        aria-label="Aksi loket">
+                                                    <i class="ph-duotone ph-dots-three-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm small">
+                                                    @if (desk.Status != ServiceDeskStatus.Open)
+                                                    {
+                                                        <li>
+                                                            <form method="post" asp-page-handler="ToggleStatus" hx-boost="false">
+                                                                <input type="hidden" name="serviceDeskId" value="@desk.Id" />
+                                                                <input type="hidden" name="targetStatus" value="Open" />
+                                                                <input type="hidden" name="departmentCode"
+                                                                       value="@desk.DepartmentCode" />
+                                                                <input type="hidden" name="dept"
+                                                                       value="@Model.ActiveDepartmentCode" />
+                                                                <button type="submit"
+                                                                        class="dropdown-item d-flex align-items-center gap-2">
+                                                                    <i class="ph-duotone ph-play"></i>
+                                                                    <span>@(desk.Status == ServiceDeskStatus.Paused ? "Lanjutkan" : "Buka Loket")</span>
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    }
+                                                    @if (desk.Status == ServiceDeskStatus.Open)
+                                                    {
+                                                        <li>
+                                                            <form method="post" asp-page-handler="ToggleStatus" hx-boost="false">
+                                                                <input type="hidden" name="serviceDeskId" value="@desk.Id" />
+                                                                <input type="hidden" name="targetStatus" value="Paused" />
+                                                                <input type="hidden" name="departmentCode"
+                                                                       value="@desk.DepartmentCode" />
+                                                                <input type="hidden" name="dept"
+                                                                       value="@Model.ActiveDepartmentCode" />
+                                                                <button type="submit"
+                                                                        class="dropdown-item d-flex align-items-center gap-2">
+                                                                    <i class="ph-duotone ph-pause"></i>
+                                                                    <span>Istirahat</span>
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    }
+                                                    @if (desk.Status != ServiceDeskStatus.Closed)
+                                                    {
+                                                        <li><hr class="dropdown-divider my-1" /></li>
+                                                        <li>
+                                                            <button type="button"
+                                                                    class="dropdown-item text-danger d-flex align-items-center gap-2 js-close-status-desk"
+                                                                    data-desk-id="@desk.Id" data-desk-name="@desk.Name"
+                                                                    data-dept-code="@desk.DepartmentCode"
+                                                                    data-dept-name="@desk.DepartmentName">
+                                                                <i class="ph-duotone ph-power text-danger"></i>
+                                                                <span>Tutup Loket</span>
+                                                            </button>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-4">
+                @{
+                    var dev = Model.Devices.FirstOrDefault();
+                    var isOnline = dev?.Status == DeviceStatus.Online;
+                }
+                <section id="kioskDeviceCard"
+                         class="card rounded-4 border shadow-sm overflow-hidden"
+                         hx-get="/dashboard/admin/status?dept=@Model.ActiveDepartmentCode"
+                         hx-trigger="every 5s"
+                         hx-select="#kioskDeviceCard"
+                         hx-target="#kioskDeviceCard"
+                         hx-swap="outerHTML">
+                    <header
+                        class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ph-duotone ph-cpu fs-5 text-muted"></i>
+                            <div>
+                                <h2 class="h6 fw-medium mb-0 text-dark">Perangkat Kiosk IoT</h2>
+                                <small class="text-muted text-xs">@(dev?.DeviceCode ?? "Belum terdaftar")</small>
+                            </div>
+                        </div>
+                        <span
+                            class="badge rounded-pill d-inline-flex align-items-center gap-1 @(isOnline ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis") fw-medium">
+                            @if (isOnline)
+                            {
+                                <span class="tv-status-dot bg-success"></span>
+                            }
+                            <span>@(isOnline ? "Online" : "Offline")</span>
+                        </span>
+                    </header>
+
+                    @if (dev is null)
+                    {
+                        <div class="card-body p-4 text-center text-muted small">
+                            Belum ada perangkat kiosk terdaftar.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="card-body p-4 d-flex flex-column gap-3 small">
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <div class="text-muted" style="font-size: 0.75rem;">Mode</div>
+                                    <div class="fw-medium text-dark mt-1">@(dev.IsSimulated ? "Simulasi" : "Hardware")</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted" style="font-size: 0.75rem;">Heartbeat</div>
+                                    <div class="fw-medium text-dark mt-1">
+                                        @(dev.LastHeartbeatAt?.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss") ??
+         "Menunggu")
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted" style="font-size: 0.75rem;">Firmware</div>
+                                    <div class="fw-medium text-dark mt-1">@dev.FirmwareInfo</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted" style="font-size: 0.75rem;">Lokasi</div>
+                                    <div class="fw-medium text-dark mt-1">@dev.Location</div>
+                                </div>
+                            </div>
+                            <div class="border-top pt-3">
+                                <div class="text-muted" style="font-size: 0.75rem;">Topik MQTT</div>
+                                <div class="small text-dark mt-1 text-truncate">@dev.MqttTopic</div>
+                            </div>
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+
+    </div>
+
+
+    <div class="modal fade" id="closeStatusDeskModal" tabindex="-1" aria-labelledby="closeStatusDeskModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="ph-duotone ph-file-pdf text-primary fs-5"></i>
+                        <h5 class="modal-title fw-semibold" id="closeStatusDeskModalLabel">Langkah 1: Unduh Rekap PDF</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body small text-muted">
+                    Sebelum menutup <strong id="modalDeskName">-</strong> dan menghapus seluruh tiket hari ini untuk Program Studi <strong id="modalDeptName">-</strong>, silakan unduh arsip rekap PDF hari ini terlebih dahulu.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" id="statusDownloadPdfNextBtn" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                        <i class="ph-duotone ph-file-pdf"></i>
+                        <span>Unduh PDF &amp; Lanjutkan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="closeStatusDeskConfirmModal" tabindex="-1" aria-labelledby="closeStatusDeskConfirmModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="ph-duotone ph-warning-circle text-danger fs-5"></i>
+                        <h5 class="modal-title fw-semibold" id="closeStatusDeskConfirmModalLabel">Langkah 2: Tutup &amp; Hapus Tiket</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body small text-muted" id="closeStatusDeskConfirmBody">
+                    Rekap PDF hari ini sedang diunduh. Lanjutkan menutup <strong id="modalDeskNameStep2">-</strong> dan <strong>menghapus seluruh tiket antrean hari ini</strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                    <form method="post" asp-page-handler="ToggleStatus" hx-boost="false">
+                        <input type="hidden" name="serviceDeskId" id="modalDeskId" value="" />
+                        <input type="hidden" name="targetStatus" value="Closed" />
+                        <input type="hidden" name="departmentCode" id="modalDeptCode" value="" />
+                        <input type="hidden" name="dept" value="@Model.ActiveDepartmentCode" />
+                        <button type="submit" class="btn btn-danger d-inline-flex align-items-center gap-1">
+                            <i class="ph-duotone ph-power"></i>
+                            <span id="closeStatusDeskConfirmBtnText">Ya, Tutup &amp; Hapus Tiket</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            let pendingCloseDeptCode = '';
+
+            document.querySelectorAll('.js-close-status-desk').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    pendingCloseDeptCode = btn.dataset.deptCode || '';
+                    document.getElementById('modalDeskId').value = btn.dataset.deskId || '';
+                    document.getElementById('modalDeptCode').value = pendingCloseDeptCode;
+                    document.getElementById('modalDeskName').textContent = btn.dataset.deskName || '-';
+                    document.getElementById('modalDeptName').textContent = btn.dataset.deptName || '-';
+                    document.getElementById('modalDeskNameStep2').textContent = btn.dataset.deskName || '-';
+
+                    let hasTickets = true;
+                    try {
+                        const res = await fetch('/api/v1/queues/display');
+                        if (res.ok) {
+                            const board = await res.json();
+                            const dept = (board.departments || []).find(
+                                (d) => (d.departmentCode || '').toUpperCase() === pendingCloseDeptCode.toUpperCase()
+                            );
+                            if (dept) {
+                                hasTickets = (dept.waitingCount || 0) > 0
+                                    || (dept.completedTodayCount || 0) > 0
+                                    || dept.currentTicket != null;
+                            }
+                        }
+                    } catch { }
+
+                    const titleEl = document.getElementById('closeStatusDeskConfirmModalLabel');
+                    const bodyEl = document.getElementById('closeStatusDeskConfirmBody');
+                    const btnTextEl = document.getElementById('closeStatusDeskConfirmBtnText');
+                    const deskName = btn.dataset.deskName || '-';
+
+                    if (hasTickets) {
+                        if (titleEl) titleEl.textContent = 'Langkah 2: Tutup & Hapus Tiket';
+                        if (bodyEl) bodyEl.innerHTML = `Rekap PDF hari ini sedang diunduh. Lanjutkan menutup <strong>${deskName}</strong> dan <strong>menghapus seluruh tiket antrean hari ini</strong>?`;
+                        if (btnTextEl) btnTextEl.textContent = 'Ya, Tutup & Hapus Tiket';
+                    } else {
+                        if (titleEl) titleEl.textContent = 'Tutup Loket';
+                        if (bodyEl) bodyEl.innerHTML = `Tidak ada rekap antrean hari ini sehingga PDF tidak perlu diunduh. Lanjutkan menutup <strong>${deskName}</strong>?`;
+                        if (btnTextEl) btnTextEl.textContent = 'Ya, Tutup Loket';
+                    }
+
+                    const targetId = hasTickets ? 'closeStatusDeskModal' : 'closeStatusDeskConfirmModal';
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById(targetId)).show();
+                });
+            });
+
+            document.getElementById('statusDownloadPdfNextBtn')?.addEventListener('click', () => {
+                if (pendingCloseDeptCode) {
+                    const link = document.createElement('a');
+                    link.href = `/dashboard/admin/reports?handler=ExportPdf&dept=${encodeURIComponent(pendingCloseDeptCode)}&range=1`;
+                    link.download = '';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                }
+
+                const step1 = bootstrap.Modal.getInstance(document.getElementById('closeStatusDeskModal'));
+                step1?.hide();
+                setTimeout(() => {
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('closeStatusDeskConfirmModal')).show();
+                }, 300);
+            });
+        </script>
+    }

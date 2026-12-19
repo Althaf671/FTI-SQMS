@@ -1,0 +1,591 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/database-queries"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model DatabaseQueriesModel
+
+@{
+    ViewData["Title"] = "Database Queries";
+    ViewData["BreadcrumbLast"] = "Database Queries";
+
+    var snap = Model.Snapshot;
+    var allModalEntries = snap.SlowestQueries
+        .Concat(snap.WriteQueries)
+        .Concat(snap.RecentQueries)
+        .Concat(snap.AuthQueries)
+        .Concat(snap.OutboxQueries)
+        .DistinctBy(q => q.Id)
+        .ToArray();
+
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Total Queries",
+            Value = snap.TotalQueries.ToString("N0"),
+            Subtitle = $"Sejak {snap.StartedAtUtc.ToLocalTime():HH:mm} • Write: {snap.WriteQueries.Count}",
+            Icon = "ph-terminal-window",
+            Accent = "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Rata-rata Durasi",
+            Value = $"{snap.AverageDurationMs:0.##} ms",
+            Subtitle = $"Threshold slow: {snap.SlowThresholdMs:0} ms",
+            Icon = "ph-gauge",
+            Accent = snap.AverageDurationMs >= snap.SlowThresholdMs ? "danger" : snap.AverageDurationMs >= 50 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Slow Queries",
+            Value = snap.SlowQueryCount.ToString("N0"),
+            Subtitle = $"Eksekusi >= {snap.SlowThresholdMs:0} ms",
+            Icon = "ph-hourglass-high",
+            Accent = snap.SlowQueryCount > 0 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Query Gagal",
+            Value = snap.FailedQueryCount.ToString("N0"),
+            Subtitle = "SQL error / timeout",
+            Icon = "ph-warning-circle",
+            Accent = snap.FailedQueryCount > 0 ? "danger" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Database Queries</h1>
+                <span class="badge rounded-pill mt-1 bg-success-subtle text-success-emphasis fw-normal"
+                      style="font-size: 0.75rem;">
+                    Live
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Pantau eksekusi SQL EF Core, deteksi slow query, dan sumber pemanggilnya secara real-time.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/database-queries?volumeRange=@Model.VolumeRange&latencyRange=@Model.LatencyRange"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+        </div>
+    </header>
+
+    @* 4 Metric Cards *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* 2 Charts Side-by-Side *@
+    <div class="row g-4">
+        <div class="col-12 col-xl-6">
+            @await Html.PartialAsync("~/Pages/Shared/_TimeSeriesChart.cshtml", Model.VolumeChart)
+        </div>
+        <div class="col-12 col-xl-6">
+            @await Html.PartialAsync("~/Pages/Shared/_TimeSeriesChart.cshtml", Model.LatencyChart)
+        </div>
+    </div>
+
+    @* Row 1 (1x2): Query Terlambat + Write Queries *@
+    <div class="row g-4 align-items-stretch">
+
+        @* Left: Slowest Queries *@
+        <div class="col-12 col-xl-6">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100 d-flex flex-column">
+                <header
+                    class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Query Terlambat</h2>
+                        <p class="text-muted small mb-0">Top 10 eksekusi SQL dengan durasi terlama.</p>
+                    </div>
+                    <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                        Top @snap.SlowestQueries.Count
+                    </span>
+                </header>
+
+                <div class="table-responsive flex-grow-1" style="max-height: 440px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                            <tr class="text-muted small">
+                                <th class="ps-4 py-3 fw-medium">Query &amp; Pemanggil</th>
+                                <th class="text-end py-3 fw-medium">Durasi</th>
+                                <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (snap.SlowestQueries.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted small py-4">
+                                        Belum ada query yang tercatat.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var q in snap.SlowestQueries)
+                                {
+                                    <tr>
+                                        <td class="ps-4 py-3">
+                                            <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                                                <span
+                                                    class="badge rounded-pill @DatabaseQueriesModel.GetCommandBadgeClass(q.CommandType) font-monospace fw-medium">
+                                                    @q.CommandType
+                                                </span>
+                                                @if (!string.IsNullOrWhiteSpace(q.TargetTable))
+                                                {
+                                                    <span class="font-monospace fw-medium"
+                                                          style="font-size: 0.78rem;">@q.TargetTable</span>
+                                                }
+                                                @if (q.IsFailed)
+                                                {
+                                                    <span
+                                                    class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium">Failed</span>
+                                                }
+                                                else if (q.IsSlow)
+                                                {
+                                                    <span
+                                                    class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-medium">Slow</span>
+                                                }
+                                            </div>
+                                            <div class="font-monospace text-muted text-truncate"
+                                                 style="max-width: 310px; font-size: 0.78rem;"
+                                                 title="@(q.Caller ?? q.CommandText)">
+                                                @(q.Caller ?? DatabaseQueriesModel.GetSqlPreview(q.CommandText))
+                                            </div>
+                                        </td>
+                                        <td
+                                            class="text-end py-3 small fw-semibold text-nowrap @(q.IsSlow ? "text-danger" : "")">
+                                            @q.DurationMs.ToString("0.##") ms
+                                        </td>
+                                        <td class="text-end pe-4 py-3">
+                                            <button type="button"
+                                                    class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                                    data-bs-toggle="modal" data-bs-target="#sqlModal-@q.Id">
+                                                <i class="ph-duotone ph-eye"></i>
+                                                <span>Detail</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        @* Right: Write Queries (INSERT / UPDATE / DELETE) *@
+        <div class="col-12 col-xl-6">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100 d-flex flex-column">
+                <header
+                    class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Write Queries</h2>
+                        <p class="text-muted small mb-0">INSERT, UPDATE, dan DELETE modul bisnis (tidak tergeser
+                            SELECT).</p>
+                        </div>
+                        <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                            @snap.WriteQueries.Count / @snap.WriteBufferCapacity
+                        </span>
+                    </header>
+
+                    <div class="table-responsive flex-grow-1" style="max-height: 440px; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                                <tr class="text-muted small">
+                                    <th class="ps-4 py-3 fw-medium">Waktu</th>
+                                    <th class="py-3 fw-medium">Query &amp; Pemanggil</th>
+                                    <th class="text-end py-3 fw-medium">Durasi</th>
+                                    <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (snap.WriteQueries.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted small py-4">
+                                            Belum ada query INSERT / UPDATE / DELETE yang tercatat.
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var q in snap.WriteQueries)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 py-3 small text-muted text-nowrap">
+                                                @q.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                            </td>
+                                            <td class="py-3">
+                                                <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                                                    <span
+                                                        class="badge rounded-pill @DatabaseQueriesModel.GetCommandBadgeClass(q.CommandType) font-monospace fw-medium">
+                                                        @q.CommandType
+                                                    </span>
+                                                    @if (!string.IsNullOrWhiteSpace(q.TargetTable))
+                                                    {
+                                                        <span class="font-monospace fw-medium"
+                                                              style="font-size: 0.78rem;">@q.TargetTable</span>
+                                                    }
+                                                </div>
+                                                <div class="font-monospace text-muted text-truncate"
+                                                     style="max-width: 240px; font-size: 0.78rem;"
+                                                     title="@(q.Caller ?? q.CommandText)">
+                                                    @(q.Caller ?? DatabaseQueriesModel.GetSqlPreview(q.CommandText))
+                                                </div>
+                                            </td>
+                                            <td class="text-end py-3 small fw-medium text-nowrap @(q.IsSlow ? "text-danger" : "")">
+                                                @q.DurationMs.ToString("0.##") ms
+                                            </td>
+                                            <td class="text-end pe-4 py-3">
+                                                <button type="button"
+                                                        class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                                        data-bs-toggle="modal" data-bs-target="#sqlModal-@q.Id">
+                                                    <i class="ph-duotone ph-eye"></i>
+                                                    <span>Detail</span>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+
+        @* Row 2 (1x2): Read Queries (SELECT) + Auth & Identity Queries *@
+        <div class="row g-4 align-items-stretch">
+
+            @* Left: Read Queries (SELECT) *@
+            <div class="col-12 col-xl-6">
+                <section class="card rounded-4 border shadow-sm overflow-hidden h-100 d-flex flex-column">
+                    <header
+                        class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="h6 fw-semibold mb-0">Read Queries (SELECT)</h2>
+                            <p class="text-muted small mb-0">Query baca modul bisnis terbaru.</p>
+                        </div>
+                        <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                            @snap.RecentQueries.Count / @snap.BufferCapacity
+                        </span>
+                    </header>
+
+                    <div class="table-responsive flex-grow-1" style="max-height: 420px; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                                <tr class="text-muted small">
+                                    <th class="ps-4 py-3 fw-medium">Waktu</th>
+                                    <th class="py-3 fw-medium">Query &amp; Pemanggil</th>
+                                    <th class="text-end py-3 fw-medium">Durasi</th>
+                                    <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (snap.RecentQueries.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted small py-4">
+                                            Belum ada query SELECT yang tercatat.
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var q in snap.RecentQueries)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 py-3 small text-muted text-nowrap">
+                                                @q.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                            </td>
+                                            <td class="py-3">
+                                                <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                                                    <span
+                                                        class="badge rounded-pill @DatabaseQueriesModel.GetCommandBadgeClass(q.CommandType) font-monospace fw-medium">
+                                                        @q.CommandType
+                                                    </span>
+                                                    @if (!string.IsNullOrWhiteSpace(q.TargetTable))
+                                                    {
+                                                        <span class="font-monospace fw-medium"
+                                                              style="font-size: 0.78rem;">@q.TargetTable</span>
+                                                    }
+                                                </div>
+                                                <div class="font-monospace text-muted text-truncate"
+                                                     style="max-width: 240px; font-size: 0.78rem;"
+                                                     title="@(q.Caller ?? q.CommandText)">
+                                                    @(q.Caller ?? DatabaseQueriesModel.GetSqlPreview(q.CommandText))
+                                                </div>
+                                            </td>
+                                            <td class="text-end py-3 small fw-medium text-nowrap @(q.IsSlow ? "text-danger" : "")">
+                                                @q.DurationMs.ToString("0.##") ms
+                                            </td>
+                                            <td class="text-end pe-4 py-3">
+                                                <button type="button"
+                                                        class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                                        data-bs-toggle="modal" data-bs-target="#sqlModal-@q.Id">
+                                                    <i class="ph-duotone ph-eye"></i>
+                                                    <span>Detail</span>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            @* Right: Auth & Identity Queries *@
+            <div class="col-12 col-xl-6">
+                <section class="card rounded-4 border shadow-sm overflow-hidden h-100 d-flex flex-column">
+                    <header
+                        class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="h6 fw-semibold mb-0">Auth &amp; Identity Queries</h2>
+                            <p class="text-muted small mb-0">Query tabel Identity, Role, Permission, dan UserSession.</p>
+                        </div>
+                        <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                            @snap.AuthQueries.Count / @snap.AuthBufferCapacity
+                        </span>
+                    </header>
+
+                    <div class="table-responsive flex-grow-1" style="max-height: 420px; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                                <tr class="text-muted small">
+                                    <th class="ps-4 py-3 fw-medium">Waktu</th>
+                                    <th class="py-3 fw-medium">Query &amp; Pemanggil</th>
+                                    <th class="text-end py-3 fw-medium">Durasi</th>
+                                    <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (snap.AuthQueries.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted small py-4">
+                                            Belum ada query Auth / Identity yang tercatat.
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var q in snap.AuthQueries)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 py-3 small text-muted text-nowrap">
+                                                @q.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                            </td>
+                                            <td class="py-3">
+                                                <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                                                    <span
+                                                        class="badge rounded-pill @DatabaseQueriesModel.GetCommandBadgeClass(q.CommandType) font-monospace fw-medium">
+                                                        @q.CommandType
+                                                    </span>
+                                                    @if (!string.IsNullOrWhiteSpace(q.TargetTable))
+                                                    {
+                                                        <span class="font-monospace fw-medium"
+                                                              style="font-size: 0.78rem;">@q.TargetTable</span>
+                                                    }
+                                                </div>
+                                                <div class="font-monospace text-muted text-truncate"
+                                                     style="max-width: 240px; font-size: 0.78rem;"
+                                                     title="@(q.Caller ?? q.CommandText)">
+                                                    @(q.Caller ?? DatabaseQueriesModel.GetSqlPreview(q.CommandText))
+                                                </div>
+                                            </td>
+                                            <td class="text-end py-3 small fw-medium text-nowrap @(q.IsSlow ? "text-danger" : "")">
+                                                @q.DurationMs.ToString("0.##") ms
+                                            </td>
+                                            <td class="text-end pe-4 py-3">
+                                                <button type="button"
+                                                        class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                                        data-bs-toggle="modal" data-bs-target="#sqlModal-@q.Id">
+                                                    <i class="ph-duotone ph-eye"></i>
+                                                    <span>Detail</span>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+
+        @* Row 3 (Full Width): Outbox Queries *@
+        <section class="card rounded-4 border shadow-sm overflow-hidden">
+            <header
+                class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Outbox Queries</h2>
+                    <p class="text-muted small mb-0">Query polling &amp; status tabel Outbox (background).</p>
+                </div>
+                <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                    @snap.OutboxQueries.Count / @snap.OutboxBufferCapacity
+                </span>
+            </header>
+
+            <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                        <tr class="text-muted small">
+                            <th class="ps-4 py-3 fw-medium">Waktu</th>
+                            <th class="py-3 fw-medium">SQL</th>
+                            <th class="py-3 fw-medium">Sumber</th>
+                            <th class="text-end py-3 fw-medium">Durasi</th>
+                            <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (snap.OutboxQueries.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted small py-4">
+                                    Belum ada query Outbox yang tercatat.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var q in snap.OutboxQueries)
+                            {
+                                <tr>
+                                    <td class="ps-4 py-3 small text-muted text-nowrap">
+                                        @q.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                    </td>
+                                    <td class="py-3">
+                                        <span
+                                            class="badge rounded-pill @DatabaseQueriesModel.GetCommandBadgeClass(q.CommandType) font-monospace fw-medium me-1">
+                                            @q.CommandType
+                                        </span>
+                                        <span class="font-monospace text-muted d-inline-block text-truncate align-middle"
+                                              style="max-width: 460px; font-size: 0.78rem;" title="@q.CommandText">
+                                            @DatabaseQueriesModel.GetSqlPreview(q.CommandText)
+                                        </span>
+                                    </td>
+                                    <td class="py-3 small text-muted font-monospace" style="font-size: 0.78rem;">@(q.Caller ??
+                                                                                                                                                    "Background")</td>
+                                        <td class="text-end py-3 small fw-medium text-nowrap @(q.IsSlow ? "text-danger" : "")">
+                                            @q.DurationMs.ToString("0.##") ms
+                                        </td>
+                                        <td class="text-end pe-4 py-3">
+                                            <button type="button"
+                                                    class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                                    data-bs-toggle="modal" data-bs-target="#sqlModal-@q.Id">
+                                                <i class="ph-duotone ph-eye"></i>
+                                                <span>Detail</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+        @* Full SQL Detail Modals *@
+        @foreach (var q in allModalEntries)
+        {
+            <div class="modal fade" id="sqlModal-@q.Id" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content rounded-4 border-0 shadow">
+                        <div class="modal-header px-4 py-3 border-bottom">
+                            <div class="d-flex align-items-center gap-2">
+                                <span
+                                    class="badge rounded-pill @DatabaseQueriesModel.GetCommandBadgeClass(q.CommandType) font-monospace fw-medium">
+                                    @q.CommandType
+                                </span>
+                                <h5 class="modal-title h6 fw-semibold mb-0">
+                                    Detail Query SQL @(string.IsNullOrWhiteSpace(q.TargetTable) ? "" : $"• {q.TargetTable}")
+                                </h5>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+                        <div class="modal-body p-4 d-flex flex-column gap-3">
+                            <div class="row g-3 small">
+                                <div class="col-md-4">
+                                    <div class="text-muted mb-1" style="font-size: 0.78rem;">Waktu Eksekusi</div>
+                                    <div class="fw-medium">@q.TimestampUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted mb-1" style="font-size: 0.78rem;">Durasi</div>
+                                    <div class="fw-semibold @(q.IsSlow ? "text-danger" : "")">@q.DurationMs.ToString("0.##") ms
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted mb-1" style="font-size: 0.78rem;">Pemanggil</div>
+                                    <div class="font-monospace text-truncate" title="@q.Caller">@(q.Caller ?? "Background")</div>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(q.ErrorMessage))
+                            {
+                                <div class="p-3 rounded-3 bg-danger-subtle text-danger-emphasis small">
+                                    <strong>Error:</strong> @q.ErrorMessage
+                                </div>
+                            }
+
+                            <div>
+                                <div class="text-muted mb-1" style="font-size: 0.78rem;">SQL Command</div>
+                                <pre class="p-3 rounded-3 bg-dark text-light small mb-0 overflow-auto"
+                                     style="max-height: 320px; font-size: 0.78rem; white-space: pre-wrap;">@q.CommandText</pre>
+                            </div>
+                        </div>
+                        <div class="modal-footer px-4 py-3 border-top">
+                            <button type="button" class="btn btn-sm bg-white border" data-bs-dismiss="modal">Tutup</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @section Styles {
+            <style>
+                .infra-metrics .metric-card .text-heading-lg {
+                    font-size: 1.5rem !important;
+                }
+            </style>
+        }

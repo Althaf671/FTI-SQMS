@@ -1,0 +1,200 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/settings/auth/sessions"
+@using System.Globalization
+@using Humanizer
+@model FTI.SQMS.Web.Pages.VendorConsole.Settings.Auth.ActiveSessionsModel
+
+@{
+    ViewData["Title"] = "Sesi Aktif";
+    ViewData["BreadcrumbLast"] = "Sesi Aktif";
+    var idCulture = CultureInfo.GetCultureInfo("id-ID");
+
+    static bool IsMobileDevice(string label, string? detail) =>
+        label.Contains("iOS", StringComparison.OrdinalIgnoreCase)
+        || label.Contains("Android", StringComparison.OrdinalIgnoreCase)
+        || label.Contains("iPhone", StringComparison.OrdinalIgnoreCase)
+        || label.Contains("Mobile", StringComparison.OrdinalIgnoreCase)
+        || (detail?.Contains("iPhone", StringComparison.OrdinalIgnoreCase) ?? false)
+        || (detail?.Contains("Android", StringComparison.OrdinalIgnoreCase) ?? false);
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    <div>
+        <a href="/vendor-console/settings/auth" class="btn bg-white border d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrow-left"></i>
+            <span>Kembali</span>
+        </a>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-xl-8">
+            <section class="card shadow-sm border rounded-4 overflow-hidden">
+                <header
+                    class="card-header bg-transparent p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="item-detail__section-icon"><i class="ph-duotone ph-devices"></i></span>
+                        <div>
+                            <h1 class="h5 fw-semibold mb-1">Sesi Aktif</h1>
+                            <p class="text-muted small mb-0">
+                                @Model.Sessions.Count perangkat sedang masuk menggunakan akun Anda.
+                            </p>
+                        </div>
+                    </div>
+
+                    @if (Model.OtherSessionCount > 0)
+                    {
+                        <button type="button" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-2"
+                                data-bs-toggle="modal" data-bs-target="#revokeAllSessionsModal">
+                            <i class="ph-duotone ph-sign-out"></i>
+                            <span>Akhiri semua sesi lain</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left"
+                              title="Tidak ada sesi perangkat lain yang aktif.">
+                            <button type="button" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-2"
+                                    disabled style="pointer-events: none;">
+                                <i class="ph-duotone ph-sign-out"></i>
+                                <span>Akhiri semua sesi lain</span>
+                            </button>
+                        </span>
+                    }
+                </header>
+
+                @if (Model.Sessions.Count == 0)
+                {
+                    <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center text-center text-muted small gap-2"
+                         style="min-height: 200px;">
+                        <i class="ph-duotone ph-laptop" style="font-size: 28px;"></i>
+                        <span>Tidak ada sesi aktif yang tercatat.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="card-body p-3 p-md-4 d-flex flex-column gap-3">
+                        @foreach (var session in Model.Sessions)
+                        {
+                            var isMobile = IsMobileDevice(session.DeviceLabel, session.DeviceDetail);
+                            <div
+                                class="border rounded-3 p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 @(session.IsCurrent ? "bg-body-tertiary bg-opacity-50" : "bg-white")">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="item-detail__section-icon flex-shrink-0">
+                                        <i class="ph-duotone @(isMobile ? "ph-device-mobile" : "ph-laptop")"></i>
+                                    </span>
+                                    <div class="d-flex flex-column gap-1">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <span class="fw-semibold small">@session.DeviceLabel</span>
+                                            @if (!string.IsNullOrWhiteSpace(session.DeviceDetail))
+                                            {
+                                                <span class="text-muted small">&bull; @session.DeviceDetail</span>
+                                            }
+                                            @if (session.IsCurrent)
+                                            {
+                                                <span
+                                                    class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle fw-medium"
+                                                    style="font-size: 0.7rem;">
+                                                    Perangkat ini
+                                                </span>
+                                            }
+                                        </div>
+                                        <div class="text-muted d-flex flex-wrap align-items-center gap-2"
+                                             style="font-size: 0.78rem;">
+                                            <span class="font-monospace">@(string.IsNullOrWhiteSpace(session.IpAddress) ? "-" :
+                                                                                        session.IpAddress)</span>
+                                                <span>&bull;</span>
+                                                <span>Masuk @session.LoggedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm",
+                                                                                            idCulture)</span>
+                                                    <span>&bull;</span>
+                                                    <span>Aktif @session.LastActiveAt.Humanize(culture: idCulture)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        @if (session.IsCurrent)
+                                        {
+                                            <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left"
+                                                  title="Sesi perangkat ini. Gunakan menu Log out untuk keluar.">
+                                                <button type="button"
+                                                        class="btn btn-sm bg-white border text-muted d-inline-flex align-items-center gap-1"
+                                                        disabled style="pointer-events: none;">
+                                                    <i class="ph-duotone ph-sign-out"></i>
+                                                    <span>Akhiri</span>
+                                                </button>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" hx-boost="false" asp-page-handler="Revoke">
+                                                <input type="hidden" name="sessionId" value="@session.Id" />
+                                                <button type="submit"
+                                                        class="btn btn-sm bg-white border text-danger d-inline-flex align-items-center gap-1">
+                                                    <i class="ph-duotone ph-sign-out"></i>
+                                                    <span>Akhiri</span>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </section>
+                </div>
+
+                <aside class="col-12 col-xl-4">
+                    <section class="card shadow-sm border rounded-4 overflow-hidden">
+                        <header class="card-header bg-transparent p-3 p-md-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="item-detail__section-icon"><i class="ph-duotone ph-info"></i></span>
+                                <div>
+                                    <h2 class="h6 fw-semibold mb-1">Tentang Sesi Aktif</h2>
+                                    <p class="text-muted small mb-0">Kontrol akses perangkat.</p>
+                                </div>
+                            </div>
+                        </header>
+                        <div class="card-body p-4 d-flex flex-column gap-3 small text-muted">
+                            <p class="mb-0">
+                                Setiap kali Anda masuk dari komputer atau ponsel, sistem mencatat detail sesi seperti
+                                <strong>perangkat/browser</strong>, <strong>alamat IP</strong>, dan <strong>waktu
+                                masuk</strong>.
+                            </p>
+                            <p class="mb-0">
+                                Jika Anda melihat perangkat yang tidak dikenal atau lupa keluar di komputer lain, gunakan tombol
+                                <strong>Akhiri sesi</strong> untuk langsung memutus akses perangkat tersebut.
+                            </p>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+
+            @if (Model.OtherSessionCount > 0)
+            {
+                <div class="modal fade" id="revokeAllSessionsModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content rounded-4">
+                            <div class="modal-header">
+                                <h5 class="modal-title fw-semibold">Akhiri semua sesi lain?</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                            </div>
+                            <div class="modal-body small">
+                                Sebanyak <strong>@Model.OtherSessionCount sesi perangkat lain</strong> akan langsung dikeluarkan.
+                                Perangkat yang sedang Anda gunakan saat ini akan tetap masuk.
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                                <form method="post" hx-boost="false" asp-page-handler="RevokeOthers">
+                                    <button type="submit" class="btn btn-danger">Ya, akhiri semua</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+        </div>

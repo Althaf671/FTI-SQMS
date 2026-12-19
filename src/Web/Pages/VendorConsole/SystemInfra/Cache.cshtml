@@ -1,0 +1,307 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/cache"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model CacheModel
+
+@{
+    ViewData["Title"] = "Cache Monitor";
+    ViewData["BreadcrumbLast"] = "Cache";
+
+    var snap = Model.Snapshot;
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Hit Ratio",
+            Value = $"{snap.HitRatioPercent:0.#}%",
+            Subtitle = $"Sejak {snap.StartedAtUtc.ToLocalTime():HH:mm}",
+            Icon = "ph-lightning",
+            Accent = snap.HitRatioPercent >= 70 ? "success" : snap.HitRatioPercent > 0 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Total Hits",
+            Value = snap.TotalHits.ToString("N0"),
+            Subtitle = $"Set: {snap.TotalSets:N0} • Remove: {snap.TotalRemoves:N0}",
+            Icon = "ph-check-circle",
+            Accent = "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Total Misses",
+            Value = snap.TotalMisses.ToString("N0"),
+            Subtitle = "Lookup yang jatuh ke DB",
+            Icon = "ph-magnifying-glass",
+            Accent = snap.TotalMisses > 0 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Active Keys",
+            Value = snap.ActiveKeyCount.ToString("N0"),
+            Subtitle = "Key aktif di IMemoryCache",
+            Icon = "ph-key",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Cache Monitor</h1>
+                <span class="badge rounded-pill mt-1 bg-success-subtle text-success-emphasis fw-normal"
+                      style="font-size: 0.75rem;">
+                    Live
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Pantau rasio hit/miss IMemoryCache, daftar key aktif, dan bersihkan cache secara langsung.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/cache?range=@Model.Range"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+            <form method="post" asp-page-handler="FlushAll" hx-boost="false" class="d-inline">
+                <button type="submit"
+                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                        disabled="@(snap.ActiveKeyCount == 0)">
+                    <i class="ph-duotone ph-trash"></i>
+                    <span>Flush All</span>
+                </button>
+            </form>
+        </div>
+    </header>
+
+    @* 4 Metric Cards *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Full-Width Time-Series Chart *@
+    @await Html.PartialAsync("~/Pages/Shared/_TimeSeriesChart.cshtml", Model.CacheChart)
+
+    @* Active Keys (Full Width) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Active Cache Keys</h2>
+                <p class="text-muted small mb-0">Key yang saat ini tersimpan di IMemoryCache.</p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.ActiveKeyCount key
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Key</th>
+                        <th class="text-end py-3 fw-medium">Hits</th>
+                        <th class="text-end py-3 fw-medium">Dibuat</th>
+                        <th class="text-end py-3 fw-medium">Terakhir Diakses</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.ActiveKeys.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted small py-4">
+                                Belum ada key aktif di cache.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in snap.ActiveKeys)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 font-monospace" style="font-size: 0.85rem;">@item.Key</td>
+                                <td class="text-end py-3 small fw-semibold">@item.HitCount.ToString("N0")</td>
+                                <td class="text-end py-3 small text-muted text-nowrap">
+                                    @item.CreatedAtUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                </td>
+                                <td class="text-end py-3 small text-muted text-nowrap">
+                                    @(item.LastAccessedUtc.HasValue ? item.LastAccessedUtc.Value.ToLocalTime().ToString("HH:mm:ss") : "-")
+                                </td>
+                                <td class="text-end pe-4 py-3">
+                                    <form method="post" asp-page-handler="Evict" hx-boost="false" class="d-inline">
+                                        <input type="hidden" name="key" value="@item.Key" />
+                                        <button type="submit"
+                                                class="btn btn-sm bg-white border text-danger shadow-sm d-inline-flex align-items-center gap-1">
+                                            <i class="ph-duotone ph-x"></i>
+                                            <span>Evict</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* Recent Cache Operations (Full Width) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Operasi Cache Terbaru</h2>
+                <p class="text-muted small mb-0">Operasi HIT, MISS, SET, dan REMOVE terbaru di memori (RingBuffer).</p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.BufferCount / @snap.BufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Operasi</th>
+                        <th class="py-3 fw-medium">Key</th>
+                        <th class="py-3 fw-medium">Pemanggil</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.RecentEvents.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted small py-4">
+                                Belum ada operasi cache yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var ev in snap.RecentEvents)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @ev.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @CacheModel.GetOperationBadgeClass(ev.Operation) font-monospace fw-medium">
+                                        @ev.Operation
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace" style="font-size: 0.85rem;">@ev.Key</td>
+                                <td class="py-3 font-monospace text-muted text-truncate" style="max-width: 240px; font-size: 0.78rem;" title="@ev.Caller">
+                                    @ev.Caller
+                                </td>
+                                <td class="text-end pe-4 py-3">
+                                    <button type="button"
+                                            class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                            data-bs-toggle="modal" data-bs-target="#cacheModal-@ev.Id">
+                                        <i class="ph-duotone ph-eye"></i>
+                                        <span>Detail</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+@* Cache Operation Detail Modals *@
+@foreach (var ev in snap.RecentEvents)
+{
+    var opAlertClass = ev.Operation switch
+    {
+        "HIT" => "bg-success-subtle text-success-emphasis",
+        "MISS" => "bg-warning-subtle text-warning-emphasis",
+        "SET" => "bg-primary-subtle text-primary-emphasis",
+        "REMOVE" => "bg-danger-subtle text-danger-emphasis",
+        _ => "bg-light text-body"
+    };
+
+    <div class="modal fade" id="cacheModal-@ev.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge rounded-pill @CacheModel.GetOperationBadgeClass(ev.Operation) font-monospace fw-medium">
+                            @ev.Operation
+                        </span>
+                        <h5 class="modal-title h6 fw-semibold mb-0">Detail Operasi Cache</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div class="p-3 rounded-3 @opAlertClass small">
+                        <div class="fw-semibold mb-1">Arti Operasi @ev.Operation</div>
+                        <div>@CacheModel.GetOperationExplanation(ev.Operation)</div>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-light border small">
+                        <div class="text-muted mb-1" style="font-size: 0.78rem;">Fungsi Key Ini</div>
+                        <div>@CacheModel.GetKeyContext(ev.Key)</div>
+                    </div>
+
+                    <div class="row g-3 small">
+                        <div class="col-12">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Cache Key</div>
+                            <div class="font-monospace fw-medium">@ev.Key</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Waktu</div>
+                            <div class="fw-medium">@ev.TimestampUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Dipicu Oleh</div>
+                            <div class="font-monospace">@ev.Caller</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer px-4 py-3 border-top">
+                    <button type="button" class="btn btn-sm bg-white border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+    <style>
+        .infra-metrics .metric-card .text-heading-lg {
+            font-size: 1.5rem !important;
+        }
+    </style>
+}

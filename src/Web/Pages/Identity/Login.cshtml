@@ -1,0 +1,152 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/identity/login"
+@using FTI.SQMS.Web.Pages.Identity
+
+@model LoginModel
+
+@{
+    ViewData["Title"] = "Masuk";
+
+    ViewData["HideNavbar"] = true;
+    ViewData["HideFooter"] = true;
+
+    const string description =
+        "Masuk ke akun FTI-SQMS untuk mengelola layanan antrean dan dashboard.";
+}
+
+@section Head {
+    <meta name="description" content="@description" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#f3eee5" />
+    <meta name="color-scheme" content="light" />
+}
+
+<div class="auth-background auth-login">
+    <main class="auth-login__container">
+        <section class="auth-login__card" aria-labelledby="judul-masuk">
+
+            <span id="vendorLoginTrigger" class="auth-login__brand" style="cursor: default; user-select: none;">
+                FTI-SQMS<span>.</span>
+            </span>
+
+            <header class="auth-login__header">
+                <h1 id="judul-masuk" style="font-size: var(--font-size-display);">Masuk ke Dashboard</h1>
+                <p>Masukkan kredential akun Anda untuk melanjutkan.</p>
+            </header>
+
+            <form method="post" hx-boost="false" asp-page-handler="Login" asp-route-returnUrl="@Model.ReturnUrl"
+                  autocomplete="on" aria-labelledby="judul-masuk" class="auth-login__form">
+
+                <div asp-validation-summary="ModelOnly" class="auth-login__validation" role="alert"></div>
+
+                @* Email *@
+                <div class="auth-field">
+                    <label asp-for="Input.Email" class="auth-field__label">Alamat email</label>
+
+                    <input asp-for="Input.Email" type="email" placeholder="admin@email.com" autocomplete="username"
+                           class="auth-field__input" aria-required="true" required />
+
+                    <span asp-validation-for="Input.Email" class="auth-field__error"></span>
+                </div>
+
+                @* Password *@
+                <div class="auth-field">
+                    <label asp-for="Input.Password" class="auth-field__label">Kata sandi</label>
+
+                    <input asp-for="Input.Password" type="password" placeholder="Masukkan kata sandi"
+                           autocomplete="current-password" class="auth-field__input" aria-required="true" required />
+
+                    <span asp-validation-for="Input.Password" class="auth-field__error"></span>
+                </div>
+
+                <a href="/identity/forgot-password" class="auth-login__forgot">
+                    Lupa kata sandi?
+                </a>
+
+                <button type="submit" class="auth-login__submit">
+                    <span>Masuk</span>
+                </button>
+
+            </form>
+
+            <p class="auth-login__back">
+                Kembali ke <a href="/">halaman utama</a>
+            </p>
+        </section>
+    </main>
+</div>
+
+@* Modal: Vendor Login (Dummy — Trigger 5x klik pada brand Barcelle.) *@
+<div class="modal fade" id="vendorLoginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="ph-duotone ph-terminal-window"></i>
+                    <h5 class="modal-title fw-semibold">Vendor Login</h5>
+                    <span
+                    class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal"
+                    style="font-size: 0.7rem;">Restricted Area</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form method="post" hx-boost="false" asp-page-handler="VendorLogin" autocomplete="off">
+                <div class="modal-body d-flex flex-column gap-3 small">
+                    <p class="text-muted mb-0">
+                        Akses khusus pengembang/vendor on-premise untuk masuk ke <strong>Developer Mode</strong>.
+                    </p>
+                    <div>
+                        <label asp-for="VendorInput.Email" class="form-label fw-medium">Email Vendor</label>
+                        <input asp-for="VendorInput.Email" type="email" class="form-control"
+                               placeholder="vendor@ftisqms.local" required />
+                        <span asp-validation-for="VendorInput.Email" class="text-danger small"></span>
+                    </div>
+                    <div>
+                        <label asp-for="VendorInput.Password" class="form-label fw-medium">Kata Sandi</label>
+                        <input asp-for="VendorInput.Password" type="password" class="form-control"
+                               placeholder="Masukkan kata sandi vendor" required />
+                        <span asp-validation-for="VendorInput.Password" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="ph-duotone ph-sign-in"></i>
+                        <span>Masuk Developer Mode</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const trigger = document.getElementById('vendorLoginTrigger');
+            const modalEl = document.getElementById('vendorLoginModal');
+            if (!trigger || !modalEl) return;
+
+            let clicks = 0;
+            let resetTimer = null;
+
+            trigger.addEventListener('click', () => {
+                clicks++;
+                clearTimeout(resetTimer);
+                resetTimer = setTimeout(() => { clicks = 0; }, 2000);
+
+                if (clicks >= 10) {
+                    clicks = 0;
+                    clearTimeout(resetTimer);
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+            });
+        })();
+    </script>
+}

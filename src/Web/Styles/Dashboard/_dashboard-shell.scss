@@ -1,0 +1,457 @@
+// Barcelle — dashboard shell (layout + header)
+// Copyright (c) 2026. Modification, redistribution, and commercial use are prohibited.
+
+$bp-lg-down: "(max-width: 991.98px)";
+
+// ---------------------------------------------------------------------------
+// Tokens
+// ---------------------------------------------------------------------------
+
+.dashboard-shell {
+    --ds-bg: #ffffff;
+    --ds-surface: #ffffff;
+    --ds-sidebar-bg: #f1f1f1;
+    --ds-hover: rgba(0, 0, 0, 0.05);
+    --ds-active: rgba(0, 0, 0, 0.08);
+    --ds-border: #e8e8e8;
+    --ds-text: #111111;
+    --ds-muted: #6b6b6b;
+    --ds-chip: #f1f1f1;
+    --ds-success: #2f8f3a;
+    --ds-danger: #b42318;
+    --ds-logo-bg: #111111;
+    --ds-logo-fg: #ffffff;
+    --ds-radius-card: 1rem;
+    --ds-sidebar-w: 15rem;
+}
+
+:root[data-theme="dark"] .dashboard-shell {
+    --ds-bg: #0f0f10;
+    --ds-surface: #161617;
+    --ds-sidebar-bg: #161617;
+    --ds-hover: rgba(255, 255, 255, 0.06);
+    --ds-active: rgba(255, 255, 255, 0.1);
+    --ds-border: #2a2a2c;
+    --ds-text: #f4f4f5;
+    --ds-muted: #a1a1a6;
+    --ds-chip: #232325;
+    --ds-success: #4ade80;
+    --ds-danger: #f87171;
+    --ds-logo-bg: #f4f4f5;
+    --ds-logo-fg: #111111;
+}
+
+// ---------------------------------------------------------------------------
+// Application shell
+// ---------------------------------------------------------------------------
+
+// Kunci viewport khusus halaman admin dashboard agar outer page tidak ikut scroll
+html:has(.dashboard-shell),
+body:has(.dashboard-shell) {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.dashboard-shell {
+    display: flex;
+    width: 100%;
+
+    height: 100vh;
+    height: 100dvh;
+
+    min-width: 0;
+    min-height: 0;
+
+    overflow: hidden;
+    color: var(--ds-text);
+
+    // Desktop sidebar
+    &__sidebar {
+        position: relative;
+        flex: 0 0 auto;
+
+        width: var(--ds-sidebar-w);
+        height: 100%;
+        min-height: 0;
+
+        // Must remain visible so the toggle can extend outside the sidebar.
+        overflow: visible;
+
+        background: var(--ds-sidebar-bg);
+        z-index: 1040;
+
+        transition: width 0.2s ease;
+    }
+
+    // Sidebar content remains clipped independently.
+    &__sidebar-inner {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    // Sidebar collapse / expand button
+    &__toggle-button {
+        position: absolute;
+        top: 50%;
+        right: -18px;
+        transform: translateY(-50%);
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 36px;
+        height: 36px;
+        padding: 0;
+
+        flex: 0 0 36px;
+        z-index: 1055;
+
+        transition:
+            background-color 0.15s ease,
+            box-shadow 0.15s ease;
+
+        &:hover {
+            background-color: var(--bs-tertiary-bg);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--bs-primary);
+            outline-offset: 2px;
+        }
+
+        svg {
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+    }
+
+    // Main content
+    &__content {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+
+        width: 0;
+        height: 100%;
+
+        min-width: 0;
+        min-height: 0;
+
+        overflow: hidden;
+    }
+
+    // Scrollable page area
+    &__main {
+        flex: 1 1 0;
+
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+
+        padding: 1.5rem;
+
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+
+    // Footer stays at the bottom when content is short.
+    &__footer {
+        flex: 0 0 auto;
+        min-width: 0;
+    }
+
+    // Header sidebar toggle, if used separately.
+    &__toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+
+        flex: 0 0 auto;
+        width: 2.5rem;
+        height: 2.5rem;
+
+        border: 0;
+        border-radius: 0.75rem;
+
+        background: transparent;
+        color: var(--ds-text);
+
+        &:hover {
+            background: var(--ds-hover);
+        }
+
+        svg {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    }
+
+    &__backdrop {
+        display: none;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Desktop sidebar state
+// ---------------------------------------------------------------------------
+
+html[data-sidebar="closed"] .dashboard-shell {
+    &__sidebar {
+        width: 0;
+    }
+
+    &__sidebar-inner {
+        width: 100%;
+    }
+
+    &__toggle-button {
+        display: inline-flex;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Mobile: sidebar drawer + viewport sizing
+// ---------------------------------------------------------------------------
+
+@media #{$bp-lg-down} {
+    .dashboard-shell {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+
+        overflow: hidden;
+
+        // Mobile sidebar becomes an off-canvas drawer.
+        &__sidebar,
+        html[data-sidebar="closed"] &__sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+
+            width: var(--ds-sidebar-w);
+            height: 100vh;
+            height: 100dvh;
+
+            min-height: 0;
+
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+
+            overflow: hidden;
+            z-index: 1040;
+        }
+
+        html[data-sidebar="open"] &__sidebar {
+            transform: translateX(0);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.18);
+        }
+
+        &__sidebar-inner {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        // Main content must not force the shell beyond viewport height.
+        &__content {
+            flex: 1 1 0;
+
+            width: 0;
+            height: 100%;
+
+            min-width: 0;
+            min-height: 0;
+
+            overflow: hidden;
+        }
+
+        // Only this area scrolls vertically.
+        &__main {
+            flex: 1 1 0;
+
+            height: auto;
+            min-height: 0;
+
+            padding: 1rem;
+
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+
+        &__footer {
+            flex: 0 0 auto;
+            min-height: 0;
+        }
+
+        // Drawer backdrop
+        &__backdrop {
+            position: fixed;
+            inset: 0;
+
+            display: block;
+
+            z-index: 1030;
+
+            background: rgba(0, 0, 0, 0.4);
+
+            opacity: 0;
+            pointer-events: none;
+
+            transition: opacity 0.2s ease;
+        }
+
+        html[data-sidebar="open"] &__backdrop {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        &__toggle {
+            display: inline-flex;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard header
+// ---------------------------------------------------------------------------
+
+.dashboard-header {
+    &__titles {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    &__title {
+        margin: 0;
+
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+
+        color: var(--ds-text);
+
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__subtitle {
+        margin: 0.125rem 0 0;
+
+        font-size: 0.9375rem;
+        color: var(--ds-muted);
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+
+        flex: 0 0 auto;
+    }
+
+    &__icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 2.5rem;
+        height: 2.5rem;
+
+        border: 0;
+        border-radius: 999px;
+
+        background: transparent;
+        color: var(--ds-text);
+
+        transition: background 0.15s ease;
+
+        &:hover {
+            background: var(--ds-hover);
+        }
+
+        svg {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    }
+
+    // Moon in light mode, sun in dark mode.
+    &__icon--dark-only {
+        display: none;
+    }
+
+    &__icon--light-only {
+        display: inline-block;
+    }
+
+    &__user {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        margin-left: 0.5rem;
+        padding: 0.25rem 1rem 0.25rem 0.25rem;
+
+        border-radius: 999px;
+
+        background: var(--ds-chip);
+        color: var(--ds-text);
+
+        font-weight: 500;
+        font-size: 1rem;
+    }
+
+    &__avatar {
+        position: relative;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 2.5rem;
+        height: 2.5rem;
+
+        border-radius: 50%;
+
+        background: var(--ds-logo-bg);
+        color: var(--ds-logo-fg);
+
+        font-weight: 600;
+    }
+
+    &__status {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+
+        width: 0.75rem;
+        height: 0.75rem;
+
+        border: 2px solid var(--ds-chip);
+        border-radius: 50%;
+
+        background: #3cab45;
+    }
+
+    @media #{$bp-lg-down} {
+        &__title {
+            font-size: 1.375rem;
+        }
+
+        &__user-name {
+            display: none;
+        }
+
+        &__user {
+            padding-right: 0.25rem;
+            margin-left: 0.25rem;
+        }
+    }
+}

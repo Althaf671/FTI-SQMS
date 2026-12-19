@@ -1,0 +1,130 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/settings/profile"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.Settings.Profile
+@using FTI.SQMS.Web.SharedKernel.Extensions
+
+@model ProfileModel
+
+@{
+    ViewData["Title"] = "Profil Saya";
+    ViewData["BreadcrumbLast"] = "Profil Saya";
+
+    var info = Model.MyAccountInfo;
+
+    const string Success = "bg-success-subtle text-success-emphasis";
+    const string Warning = "bg-warning-subtle text-warning-emphasis";
+    const string Neutral = "bg-secondary-subtle text-secondary-emphasis";
+
+    const string Row = "profile-info__row list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 px-md-4 py-3";
+    const string Label = "profile-info__label";
+    const string Value = "profile-info__value d-flex flex-wrap align-items-center justify-content-end gap-2 text-end";
+}
+
+<div class="profile-page item-detail d-flex flex-column gap-4">
+
+    <div>
+        <a href="/vendor-console/settings" hx-boost="false"
+           class="btn bg-white border d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrow-left"></i>
+            <span>Kembali</span>
+        </a>
+    </div>
+
+    <section class="profile-info card shadow-sm border rounded-4 overflow-hidden">
+        <header class="card-header bg-transparent p-3 p-md-4">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <span class="item-detail__section-icon">
+                    <i class="ph-duotone ph-user"></i>
+                </span>
+                <div class="me-auto">
+                    <h1 class="h5 fw-semibold mb-1">Profil Saya</h1>
+                    <p class="text-muted small mb-0">Identitas akun yang tampil di dashboard.</p>
+                </div>
+            </div>
+        </header>
+
+        <ul class="list-group list-group-flush">
+            <li class="@Row">
+                <div class="@Label">
+                    <div class="fw-medium">Nama pengguna</div>
+                    <div class="text-muted small">Nama yang tampil di dashboard.</div>
+                </div>
+                <div class="@Value">@info.UserName</div>
+            </li>
+
+            <li class="@Row">
+                <div class="@Label">
+                    <div class="fw-medium">Email</div>
+                    <div class="text-muted small">Dipakai untuk masuk dan menerima pemberitahuan.</div>
+                </div>
+                <div class="@Value">
+                    <span>@info.Email</span>
+                    <span class="badge fw-medium @(info.IsEmailConfirmed ? Success : Warning)">
+                        @(info.IsEmailConfirmed ? "Terverifikasi" : "Belum diverifikasi")
+                    </span>
+                </div>
+            </li>
+
+            <li class="@Row">
+                <div class="@Label">
+                    <div class="fw-medium">Nomor telepon</div>
+                    <div class="text-muted small">Kontak yang bisa dihubungi.</div>
+                </div>
+                <div class="@Value">
+                    @if (string.IsNullOrWhiteSpace(info.Phone) || info.Phone == "-")
+                    {
+                        <span class="text-muted">Belum diisi</span>
+                    }
+                    else
+                    {
+                        <span>@info.Phone.FormatIndonesianPhoneNumber()</span>
+                        <span class="badge fw-medium @(info.IsPhoneConfirmed ? Success : Warning)">
+                            @(info.IsPhoneConfirmed ? "Terverifikasi" : "Belum diverifikasi")
+                        </span>
+                    }
+                </div>
+            </li>
+
+            <li class="@Row">
+                <div class="@Label">
+                    <div class="fw-medium">Peran</div>
+                    <div class="text-muted small">Hak akses akun di dashboard.</div>
+                </div>
+                <div class="@Value">
+                    @if (info.Role.Count == 0)
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                    else
+                    {
+                        @foreach (var role in info.Role)
+                        {
+                            <span class="badge fw-medium @Neutral">@role.ToPascalCaseWithSpaces()</span>
+                        }
+                    }
+                </div>
+            </li>
+
+            <li class="@Row">
+                <div class="@Label">
+                    <div class="fw-medium">Verifikasi dua langkah</div>
+                    <div class="text-muted small">Lapisan keamanan tambahan saat masuk.</div>
+                </div>
+                <div class="@Value">
+                    <span class="badge fw-medium @(info.IsTwoFactorEnabled ? Success : Neutral)">
+                        @(info.IsTwoFactorEnabled ? "Aktif" : "Nonaktif")
+                    </span>
+                    <a href="/vendor-console/settings/auth/two-factor" hx-boost="false"
+                       class="btn btn-sm bg-white border">Kelola</a>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+</div>

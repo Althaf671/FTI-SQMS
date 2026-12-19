@@ -1,0 +1,49 @@
+@using FTI.SQMS.Web.Extensions
+@using FTI.SQMS.Web.Infrastructures.Identity
+@*
+    FTI-SQMS
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@{
+    var currentYear = DateTime.Now.Year.ToString();
+    var path = Context.Request.Path.Value ?? string.Empty;
+
+    var isAdminPath = path.StartsWith("/dashboard", StringComparison.OrdinalIgnoreCase);
+    var isAdmin = User.HasPermissions(AppPermissions.Dashboard.Read);
+
+    var isVendorPath = path.StartsWith("/vendor-console", StringComparison.OrdinalIgnoreCase);
+    var isVendor = User.IsInRole(AppRoles.Vendor);
+}
+
+@if ((isAdminPath && isAdmin) || (isVendorPath && isVendor))
+{
+    <footer>
+        <div
+            class="bg-white border shadow-sm rounded-3 px-3 px-md-4 py-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 text-muted text-center text-md-start">
+            <span class="small">
+                Hak Cipta &copy; @currentYear FTI-SQMS Universitas Andalas. Semua hak dilindungi.
+            </span>
+            <nav aria-label="Footer dashboard">
+                <ul class="list-unstyled d-flex flex-wrap justify-content-center gap-3 mb-0 small">
+                    <li>
+                        <a href="/bantuan" class="text-muted text-decoration-none">Bantuan</a>
+                    </li>
+                    <li>
+                        <a href="/legal/kebijakan-privasi" class="text-muted text-decoration-none">Privasi</a>
+                    </li>
+                    <li>
+                        <a href="/legal/syarat-dan-ketentuan-layanan" class="text-muted text-decoration-none">Ketentuan</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </footer>
+}
+else
+{
+    <footer>
+        hi
+    </footer>
+}

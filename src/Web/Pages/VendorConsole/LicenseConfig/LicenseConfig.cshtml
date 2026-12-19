@@ -1,0 +1,91 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/license-config"
+@model FTI.SQMS.Web.Pages.VendorConsole.LicenseConfig.LicenseConfigModel
+
+@{
+    ViewData["Title"] = "Lisensi & Instansi";
+    ViewData["BreadcrumbLast"] = "Lisensi & Instansi";
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Lisensi &amp; Instansi</h1>
+                <span class="badge rounded-pill mt-1 text-bg-light border text-muted fw-normal"
+                      style="font-size: 0.75rem;">
+                    On-Premise Pro
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Kelola lisensi on-premise terenkripsi (Ed25519) dan batas instansi klien.
+            </p>
+        </div>
+
+        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 fw-normal">
+            UI Pratinjau (Dummy)
+        </span>
+    </header>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-xl-7">
+            <section class="card shadow-sm border rounded-4 overflow-hidden">
+                <header class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-3">
+                    <span class="item-detail__section-icon"><i class="ph-duotone ph-certificate"></i></span>
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Status Lisensi Aktif</h2>
+                        <p class="text-muted small mb-0">Verifikasi tanda tangan digital Public Key.</p>
+                    </div>
+                </header>
+                <div class="card-body p-3 p-md-4 d-flex flex-column gap-2 small">
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Nama Instansi</span>
+                        <span class="fw-medium">Barcelle Studio</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Tipe Lisensi</span>
+                        <span class="fw-medium">On-Premise Pro</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Jenis Software</span>
+                        <span class="fw-medium">Studio Management System</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Batas Akun Admin</span>
+                        <span class="fw-medium">10 Akun</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2">
+                        <span class="text-muted">Berlaku Hingga</span>
+                        <span class="fw-medium text-success">31 Desember 2027</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <section class="card shadow-sm border rounded-4 overflow-hidden">
+                <header class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-3">
+                    <span class="item-detail__section-icon"><i class="ph-duotone ph-key"></i></span>
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Perbarui Token Lisensi</h2>
+                        <p class="text-muted small mb-0">Tempel token lisensi baru yang ditandatangani vendor.</p>
+                    </div>
+                </header>
+                <div class="card-body p-3 p-md-4 d-flex flex-column gap-3 small">
+                    <textarea class="form-control font-monospace" rows="4" placeholder="BARCELLE-LIC-..."
+                              disabled></textarea>
+                    <button type="button"
+                            class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2" disabled>
+                        <i class="ph-duotone ph-shield-check"></i>
+                        <span>Verifikasi &amp; Terapkan Lisensi</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,177 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console"
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+@model FTI.SQMS.Web.Pages.Admin.Developer.IndexModel
+
+@{
+    ViewData["Title"] = "Developer Mode";
+    ViewData["BreadcrumbLast"] = "Developer Mode";
+
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Versi Aplikasi",
+            Value = "2.0.0",
+            Subtitle = ".NET 10 • On-Premise",
+            Icon = "ph-code",
+            ShowDetailAction = true
+        },
+        new MetricViewModel
+        {
+            Title = "Catatan Rilis",
+            Value = "4",
+            Subtitle = "Tampil di Tentang Aplikasi",
+            Icon = "ph-sparkle",
+            Accent = "success",
+            ShowDetailAction = true
+        },
+        new MetricViewModel
+        {
+            Title = "Feature Flags",
+            Value = "2/3",
+            Subtitle = "Modul aktif pada instansi ini",
+            Icon = "ph-toggle-right",
+            ShowDetailAction = true
+        },
+        new MetricViewModel
+        {
+            Title = "Sesi Vendor",
+            Value = "14m",
+            Subtitle = "Sisa waktu Developer Mode",
+            Icon = "ph-shield-check",
+            Accent = "warning",
+            ShowDetailAction = true
+        }
+    };
+}
+
+<div class="d-flex flex-column gap-4">
+
+    @* Page Header (exact Inquiries.cshtml pattern) *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Developer Mode</h1>
+                <span class="badge rounded-pill mt-1 text-bg-light border text-muted fw-normal"
+                      style="font-size: 0.75rem;">
+                    v2.0.0
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Konsol restricted untuk mengelola sistem aplikasi secara keseluruhan.
+            </p>
+        </div>
+
+        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" disabled>
+            <i class="ph-duotone ph-plus-circle"></i>
+            <span>Tambah Rilis</span>
+        </button>
+    </header>
+
+    @* Metric Cards (exact _MetricCard.cshtml) *@
+    <div class="row g-3">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Section: Apa yang Baru *@
+    <section id="dev-changelog" class="card shadow-sm border rounded-4 overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-3">
+            <span class="item-detail__section-icon"><i class="ph-duotone ph-sparkle"></i></span>
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Kelola "Apa yang Baru?"</h2>
+                <p class="text-muted small mb-0">Entri di sini akan tampil di halaman Tentang Aplikasi klien.</p>
+            </div>
+        </header>
+        <div class="card-body p-3 p-md-4 d-flex flex-column gap-2 small">
+            <div class="border rounded-3 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium me-1">Baru</span>
+                    <span class="fw-medium">Workflow Tiket 4 Tahap</span>
+                    <span class="text-muted ms-2 font-monospace" style="font-size: 0.75rem;">v2.0.0</span>
+                </div>
+                <span class="badge rounded-pill bg-light text-dark border fw-normal">Published</span>
+            </div>
+            <div class="border rounded-3 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium me-1">Baru</span>
+                    <span class="fw-medium">Sesi Aktif &amp; Log Aktivitas</span>
+                    <span class="text-muted ms-2 font-monospace" style="font-size: 0.75rem;">v2.0.0</span>
+                </div>
+                <span class="badge rounded-pill bg-light text-dark border fw-normal">Published</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-6">
+            <section id="dev-features" class="card shadow-sm border rounded-4 overflow-hidden h-100">
+                <header class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-3">
+                    <span class="item-detail__section-icon"><i class="ph-duotone ph-toggle-right"></i></span>
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Feature Flags</h2>
+                        <p class="text-muted small mb-0">Aktifkan atau matikan modul sesuai paket klien.</p>
+                    </div>
+                </header>
+                <div class="card-body p-3 p-md-4 d-flex flex-column gap-2 small">
+                    <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between">
+                        <span class="fw-medium">Modul Ticketing &amp; Workflow</span>
+                        <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" checked
+                                                                           disabled /></div>
+                        </div>
+                        <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between">
+                            <span class="fw-medium">Jadwal Booking Studio</span>
+                            <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" checked
+                                                                               disabled /></div>
+                            </div>
+                            <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between">
+                                <span class="fw-medium">Utilitas File (PDF &amp; Gambar)</span>
+                                <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox"
+                                                                                   disabled /></div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="col-12 col-xl-6">
+                        <section id="dev-license" class="card shadow-sm border rounded-4 overflow-hidden h-100">
+                            <header class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-3">
+                                <span class="item-detail__section-icon"><i class="ph-duotone ph-certificate"></i></span>
+                                <div>
+                                    <h2 class="h6 fw-semibold mb-0">Lisensi &amp; Instansi</h2>
+                                    <p class="text-muted small mb-0">Informasi instalasi on-premise saat ini.</p>
+                                </div>
+                            </header>
+                            <div class="card-body p-3 p-md-4 d-flex flex-column gap-2 small">
+                                <div class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Nama Instansi</span>
+                                    <span class="fw-medium">Barcelle Studio</span>
+                                </div>
+                                <div class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Tipe Lisensi</span>
+                                    <span class="fw-medium">On-Premise Pro</span>
+                                </div>
+                                <div class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Batas Admin</span>
+                                    <span class="fw-medium">10 Akun</span>
+                                </div>
+                                <div class="d-flex justify-content-between py-2">
+                                    <span class="text-muted">Dukungan Pembaruan</span>
+                                    <span class="fw-medium text-success">Aktif hingga Des 2027</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+            </div>

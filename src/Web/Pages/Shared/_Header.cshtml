@@ -1,0 +1,229 @@
+@using FTI.SQMS.Web.SharedKernel.Extensions
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@{
+    var userName = User.Identity?.Name?.ToPascalCaseWithSpaces() ?? "User";
+    var userEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Admin";
+
+    const string avatarUrl =
+        "https://res.cloudinary.com/hmh0m4ge/image/upload/v1794850202/Screenshot_2026-11-17_at_00.29.51.png";
+}
+
+@section Head {
+    <script>
+        try {
+            if (localStorage.getItem('sidebar-collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+
+            if (localStorage.getItem('focus-mode') === '1') {
+                document.documentElement.classList.add('focus-mode');
+            }
+        } catch { }
+    </script>
+}
+
+<header
+    class="app-header bg-white border-bottom d-flex align-items-center justify-content-between gap-3 flex-shrink-0 px-3 px-lg-4">
+
+    @* Left: breadcrumbs *@
+    <div class="app-header__left d-flex align-items-center gap-2 overflow-hidden">
+        @await Html.PartialAsync("~/Pages/Shared/_Breadcrumbs.cshtml")
+    </div>
+
+    @* Right: actions *@
+    <div class="app-header__actions d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+
+        @* Pencarian (Command Palette) *@
+        <button type="button" id="cmdk-trigger" data-cmdk-open class="hdr-btn btn border-0 shadow-none"
+                data-bs-toggle="tooltip" data-bs-placement="bottom" title="Cari (Ctrl+K)" aria-label="Cari">
+
+            <i class="ph-duotone ph-magnifying-glass hdr-icon"></i>
+        </button>
+
+        @* Akun *@
+        <div class="dropdown ms-1">
+
+            <button type="button" class="hdr-user btn d-flex align-items-center gap-2" data-bs-toggle="dropdown"
+                    data-bs-offset="0,8" aria-expanded="false" aria-label="Menu akun">
+
+                <img src="@avatarUrl" class="hdr-user__avatar" alt="" draggable="false" />
+
+                <span class="hdr-user__meta d-none d-md-flex flex-column text-start">
+                    <span class="hdr-user__name">
+                        @userName.Ellipsis(10)
+                    </span>
+
+                    <span class="hdr-user__role">
+                        <i class="ph-duotone ph-shield-check"></i>
+                        @userRole
+                    </span>
+                </span>
+
+                <i class="ph-duotone ph-caret-down hdr-user__chevron d-none d-md-block"></i>
+
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end hdr-user-menu shadow border-0 rounded-3 px-2 py-1">
+
+                <li class="hdr-user-menu__identity px-3 pt-2 pb-1">
+                    <div class="fw-semibold text-break">@userName</div>
+
+                    @if (!string.IsNullOrWhiteSpace(userEmail))
+                    {
+                        <div class="text-secondary small text-break">
+                            @userEmail
+                        </div>
+                    }
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider" />
+                </li>
+
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="/dashboard/settings/profile">
+
+                        <i class="ph-duotone ph-user"></i>
+                        Profil Saya
+                    </a>
+                </li>
+
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="/dashboard/settings">
+
+                        <i class="ph-duotone ph-gear"></i>
+                        Pengaturan Akun
+                    </a>
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider" />
+                </li>
+
+                <li>
+                    <form method="post" asp-page="/Identity/Logout" hx-boost="false">
+
+                        <button type="submit" class="dropdown-item d-flex align-items-center gap-3 text-danger">
+
+                            <i class="ph-duotone ph-sign-out"></i>
+                            Log out
+                        </button>
+
+                    </form>
+                </li>
+
+            </ul>
+        </div>
+
+        @* Sidebar mobile *@
+        <button type="button" class="hdr-btn btn border-0 d-lg-none" data-bs-toggle="offcanvas"
+                data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas" aria-label="Buka menu">
+
+            <i class="ph-duotone ph-list hdr-icon"></i>
+        </button>
+
+    </div>
+</header>
+
+@* Command palette modal *@
+<div class="modal fade cmdk-modal" id="cmdk-modal" tabindex="-1" aria-label="Pencarian" aria-hidden="true">
+
+    <div class="modal-dialog cmdk-dialog">
+        <div class="modal-content rounded-2 border-0 shadow">
+
+            <div class="cmdk-input-wrap d-flex align-items-center gap-2 px-3 border-bottom">
+
+                <i class="ph-duotone ph-magnifying-glass hdr-icon-sm text-muted flex-shrink-0"></i>
+
+                <input id="cmdk-input" type="search" class="form-control border-0 shadow-none px-0"
+                       placeholder="Cari permintaan, paket, atau halaman..." autocomplete="off" spellcheck="false"
+                       aria-controls="cmdk-results" />
+
+                <kbd>Esc</kbd>
+            </div>
+
+            <div id="cmdk-results" class="cmdk-results" role="listbox">
+            </div>
+
+            <div class="cmdk-footer d-flex gap-3 px-3 py-2 border-top text-muted">
+                <span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span>
+                <span><kbd>Enter</kbd> buka</span>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@* Notification Drawer (Dummy) *@
+<div class="offcanvas offcanvas-end" tabindex="-1" id="notificationDrawer" aria-labelledby="notificationDrawerLabel"
+     style="width: 400px;">
+    <div class="offcanvas-header border-bottom px-4 py-3">
+        <div class="d-flex align-items-center gap-2">
+            <i class="ph-duotone ph-bell text-muted"></i>
+            <h5 class="offcanvas-title h6 fw-semibold mb-0" id="notificationDrawerLabel">Notifikasi</h5>
+            <span
+            class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal"
+            style="font-size: 0.7rem;">Dummy</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+    </div>
+
+    <div class="offcanvas-body p-3 d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between align-items-center px-1 pb-1">
+            <span class="text-muted small">3 belum dibaca</span>
+            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-muted" disabled>
+                Tandai semua dibaca
+            </button>
+        </div>
+
+        <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50 d-flex align-items-start gap-3">
+            <span class="item-detail__section-icon flex-shrink-0"><i class="ph-duotone ph-clipboard-text"></i></span>
+            <div class="d-flex flex-column gap-1 small">
+                <div class="fw-semibold">Pesanan baru masuk</div>
+                <div class="text-muted">Andika Pratama memesan Paket Wisuda Gold untuk minggu depan.</div>
+                <div class="text-muted" style="font-size: 0.75rem;">5 menit yang lalu</div>
+            </div>
+        </div>
+
+        <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50 d-flex align-items-start gap-3">
+            <span class="item-detail__section-icon flex-shrink-0"><i class="ph-duotone ph-receipt"></i></span>
+            <div class="d-flex flex-column gap-1 small">
+                <div class="fw-semibold">Bukti pembayaran diunggah</div>
+                <div class="text-muted">Erika Putri mengunggah bukti transfer. Menunggu verifikasi admin.</div>
+                <div class="text-muted" style="font-size: 0.75rem;">28 menit yang lalu</div>
+            </div>
+        </div>
+
+        <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50 d-flex align-items-start gap-3">
+            <span class="item-detail__section-icon flex-shrink-0"><i class="ph-duotone ph-headset"></i></span>
+            <div class="d-flex flex-column gap-1 small">
+                <div class="fw-semibold">Tiket prioritas tinggi</div>
+                <div class="text-muted">Tiket baru berprioritas High memerlukan penanganan segera.</div>
+                <div class="text-muted" style="font-size: 0.75rem;">1 jam yang lalu</div>
+            </div>
+        </div>
+
+        <div class="border rounded-3 p-3 bg-white d-flex align-items-start gap-3 opacity-75">
+            <span class="item-detail__section-icon flex-shrink-0"><i class="ph-duotone ph-shield-check"></i></span>
+            <div class="d-flex flex-column gap-1 small">
+                <div class="fw-medium">Login dari perangkat baru</div>
+                <div class="text-muted">Akun masuk melalui Safari • Mac OS X.</div>
+                <div class="text-muted" style="font-size: 0.75rem;">Kemarin, 18.37</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="border-top px-4 py-3 d-flex justify-content-between align-items-center">
+        <a href="/dashboard/settings/notifications"
+           class="btn btn-sm bg-white border d-inline-flex align-items-center gap-2 w-100 justify-content-center">
+            <i class="ph-duotone ph-gear"></i>
+            <span>Pengaturan Notifikasi</span>
+        </a>
+    </div>
+</div>

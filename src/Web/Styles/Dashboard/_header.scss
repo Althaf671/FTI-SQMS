@@ -1,0 +1,392 @@
+
+//==================//
+// APP HEADER       //
+//==================//
+
+.app-header {
+  height: 64px;
+  min-height: 64px;
+  width: 100%;
+  min-width: 0;
+
+  .app-header__left {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .app-header__actions {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}
+
+//==================//
+// HEADER BUTTONS   //
+//==================//
+
+.hdr-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+
+  border: 0;
+  border-radius: .5rem;
+
+  color: var(--bs-body-color);
+
+  &:hover {
+    background: var(--bs-light, #f1f3f5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-secondary-color);
+    outline-offset: 2px;
+  }
+}
+
+.hdr-icon {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.hdr-icon-sm {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+//==================//
+// HEADER SEARCH    //
+//==================//
+
+.hdr-search {
+  height: 36px;
+  min-width: 280px;
+  padding: 0 .75rem;
+
+  font-size: .85rem;
+
+  background: #f8f9fa;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .5rem;
+
+  kbd {
+    padding: .1rem .35rem;
+
+    color: var(--bs-secondary-color);
+    background: #fff;
+
+    border: 1px solid var(--bs-border-color);
+    border-radius: .25rem;
+
+    font-size: .65rem;
+    white-space: nowrap;
+  }
+}
+
+//==================//
+// HEADER DIVIDER   //
+//==================//
+
+.hdr-divider {
+  width: 1px;
+  height: 20px;
+  margin-inline: .25rem;
+
+  background: var(--bs-border-color);
+}
+
+//==================//
+// NOTIFICATION     //
+//==================//
+
+.hdr-badge {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+
+  color: #fff;
+  background: var(--bs-danger);
+
+  border-radius: 999px;
+
+  font-size: .65rem;
+  line-height: 16px;
+  text-align: center;
+}
+
+//==================//
+// USER DROPDOWN    //
+//==================//
+
+.hdr-user {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+
+  height: 40px;
+  padding: 0 .6rem 0 .3rem;
+
+  background: transparent;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .5rem;
+
+  box-shadow: none;
+
+  &:hover,
+  &.show {
+    background: var(--bs-tertiary-bg);
+    border-color: var(--bs-border-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-secondary-color);
+    outline-offset: 2px;
+  }
+
+  // Avatar image
+  &__avatar {
+    display: block;
+
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+
+    object-fit: cover;
+    object-position: center;
+
+    overflow: hidden;
+    border-radius: .4rem;
+
+    background: var(--bs-tertiary-bg);
+  }
+
+  // User information
+  &__meta {
+    min-width: 0;
+    max-width: 130px;
+    line-height: 1.15;
+  }
+
+  &__name {
+    overflow: hidden;
+
+    color: var(--bs-body-color);
+
+    font-size: .8rem;
+    font-weight: 600;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__role {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+
+    overflow: hidden;
+
+    color: var(--bs-secondary-color);
+
+    font-size: .7rem;
+    white-space: nowrap;
+
+    svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+
+      color: var(--bs-success);
+    }
+  }
+
+  // Chevron
+  &__chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+
+    color: var(--bs-secondary-color);
+
+    transition: transform .15s ease;
+  }
+
+  &.show &__chevron {
+    transform: rotate(180deg);
+  }
+}
+
+//==================//
+// USER MENU        //
+//==================//
+
+.hdr-user-menu {
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 24px));
+
+  .dropdown-divider {
+    margin: .35rem 0;
+  }
+
+  &__identity {
+    min-width: 0;
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+
+    min-height: 37px;
+    padding: .6rem .75rem;
+
+    border-radius: .5rem;
+
+    font-size: .9rem;
+
+    svg,
+    i {
+      flex-shrink: 0;
+      color: var(--bs-secondary-color);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &.text-danger {
+      color: #b42318 !important;
+
+      svg,
+      i {
+        color: inherit;
+      }
+
+      &:hover,
+      &:focus-visible {
+        background-color: rgba(180, 35, 24, 0.08);
+        color: #b42318 !important;
+      }
+    }
+  }
+}
+
+//==================//
+// FOCUS MODE       //
+//==================//
+
+html.focus-mode {
+  #sidebarDesktop,
+  .app-header {
+    display: none !important;
+  }
+
+  #page-body {
+    padding-top: 4.5rem !important;
+  }
+
+  .focus-fab {
+    display: flex;
+  }
+}
+
+.focus-fab {
+  display: none;
+
+  position: fixed;
+  top: 12px;
+  right: 20px;
+  z-index: 1040;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+  padding: 0;
+
+  background: #fff;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .5rem;
+
+  box-shadow: 0 2px 8px rgb(0 0 0 / .08);
+
+  &:hover {
+    background: var(--bs-light, #f1f3f5);
+  }
+}
+
+//==================//
+// RESPONSIVE       //
+//==================//
+
+@media (max-width: 767.98px) {
+  .app-header {
+    gap: .5rem;
+    padding-inline: .75rem !important;
+  }
+
+  .app-header__actions {
+    gap: .25rem !important;
+  }
+
+  .hdr-user {
+    width: 40px;
+    justify-content: center;
+
+    padding: 0;
+    border-color: transparent;
+
+    &__avatar {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  .hdr-user-menu {
+    min-width: 220px;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header {
+    padding-inline: .5rem !important;
+  }
+
+  .app-header__actions {
+    gap: 0 !important;
+  }
+
+  .hdr-btn {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .hdr-user {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .hdr-user__avatar {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+}

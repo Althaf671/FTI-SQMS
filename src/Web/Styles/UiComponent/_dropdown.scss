@@ -1,0 +1,158 @@
+/*
+ * Barcelle — Custom Searchable Dropdown (Bootstrap 5)
+ */
+
+.app-dropdown {
+    position: relative;
+    width: 100%;
+
+    &__trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        background-color: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        color: #1f2937;
+        font-size: 0.925rem;
+        text-align: left;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover {
+            border-color: #9ca3af;
+        }
+
+        &:focus,
+        &[aria-expanded="true"] {
+            border-color: #6b7280;
+            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.15);
+            outline: none;
+        }
+    }
+
+    &__trigger-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &.is-placeholder {
+            color: #6b7280;
+        }
+    }
+
+    &__chevron {
+        flex-shrink: 0;
+        width: 16px;
+        height: 16px;
+        color: #6b7280;
+        transition: transform 0.15s ease;
+    }
+
+    &__trigger[aria-expanded="true"] &__chevron {
+        transform: rotate(180deg);
+    }
+
+    &__menu {
+        width: 100%;
+        padding: 0.5rem;
+        margin-top: 0.25rem !important;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+    }
+
+    &__search-wrap {
+        padding-bottom: 0.5rem;
+    }
+
+    &__search {
+        font-size: 0.875rem;
+        border-radius: 0.5rem;
+        border: 1px solid #d1d5db;
+        padding: 0.45rem 0.75rem;
+
+        &:focus {
+            border-color: #6b7280;
+            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.2);
+        }
+    }
+
+    &__list {
+        max-height: 240px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    &__item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.55rem 0.75rem;
+        border: none;
+        border-radius: 0.5rem;
+        background: transparent;
+        text-align: left;
+        color: #111827;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+
+        &:hover {
+            background-color: #f3f4f6;
+        }
+
+        &.is-selected {
+            background-color: rgba(59, 130, 246, 0.14);
+            color: #1e3a8a;
+        }
+    }
+
+    &__item-content {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__item-label {
+        font-size: 0.9rem;
+        font-weight: 400;
+        line-height: 1.3;
+    }
+
+    &__item-subtitle {
+        font-size: 0.8rem;
+        color: #6b7280;
+        line-height: 1.3;
+    }
+
+    &__item-meta {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        line-height: 1.2;
+    }
+
+    &__check {
+        flex-shrink: 0;
+        width: 16px;
+        height: 16px;
+        color: #4b5563;
+        opacity: 0;
+    }
+
+    &__item.is-selected &__check {
+        opacity: 1;
+    }
+
+    &__empty {
+        padding: 0.75rem;
+        text-align: center;
+        font-size: 0.85rem;
+        color: #9ca3af;
+    }
+}

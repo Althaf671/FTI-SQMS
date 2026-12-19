@@ -1,0 +1,83 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+
+@model IndexModel
+
+@{
+    ViewData["Title"] = "Sistem & Infrastruktur";
+    ViewData["BreadcrumbLast"] = "Sistem & Infrastruktur";
+
+    var items = new List<(string Icon, string Title, string Desc, string Url, string Meta, bool IsReady)>
+    {
+        ("ph-database", "Server & Database", "Cek kesehatan runtime .NET, memori & GC, koneksi PostgreSQL, dan ukuran tabel.", "/vendor-console/system/infrastructure", "Live", true),
+        ("ph-globe", "Requests & Traffic", "Pantau volume HTTP request, latensi rata-rata, status 4xx/5xx, dan rate limiter.", "/vendor-console/system/traffic", "Dummy", true),
+        ("ph-warning-circle", "Exceptions", "Lacak error aplikasi, stack trace, route penyebab, dan frekuensi kejadian.", "#", "Segera", false),
+        ("ph-terminal-window", "Database Queries", "Deteksi slow query EF Core, durasi eksekusi SQL, dan query terbanyak.", "#", "Segera", false),
+        ("ph-envelope-simple", "Mail", "Riwayat pengiriman email MailKit, subjek, penerima, dan status terkirim/gagal.", "#", "Segera", false),
+        ("ph-paper-plane-tilt", "Outgoing Requests", "Monitor panggilan HTTP keluar ke layanan eksternal seperti Cloudinary API.", "#", "Segera", false),
+        ("ph-lightning", "Cache", "Pantau rasio hit/miss IMemoryCache dan penggunaan kunci cache aktif.", "#", "Segera", false),
+        ("ph-clock-countdown", "Jobs & Scheduled Tasks", "Pantau eksekusi background service dan antrean pembersihan file.", "#", "Segera", false)
+    };
+}
+
+<div class="settings-page item-detail d-flex flex-column gap-4">
+
+    <section class="settings-hub card shadow-sm border rounded-4 overflow-hidden">
+        <header class="settings-hub__head">
+            <h1 class="settings-hub__title">Sistem &amp; Infrastruktur</h1>
+            <p class="settings-hub__desc">
+                Pusat pemantauan runtime, database, dan aktivitas aplikasi real-time khusus Vendor.
+            </p>
+        </header>
+
+        <nav class="settings-hub__list" aria-label="Menu sistem dan infrastruktur">
+            @foreach (var item in items)
+            {
+                if (item.IsReady)
+                {
+                    <a href="@item.Url" hx-boost="false" class="settings-hub__item">
+                        <span class="settings-hub__icon">
+                            <i class="ph-duotone @item.Icon"></i>
+                        </span>
+
+                        <span class="settings-hub__text">
+                            <span class="settings-hub__label">@item.Title</span>
+                            <span class="settings-hub__sub">@item.Desc</span>
+                        </span>
+
+                        <span class="settings-hub__meta badge rounded-pill @(item.Meta == "Live" ? "bg-success-subtle text-success-emphasis" : "bg-body-secondary text-body") fw-medium">
+                            @item.Meta
+                        </span>
+
+                        <i class="ph-duotone ph-caret-right settings-hub__chevron"></i>
+                    </a>
+                }
+                else
+                {
+                    <div class="settings-hub__item opacity-75" style="cursor: default;">
+                        <span class="settings-hub__icon">
+                            <i class="ph-duotone @item.Icon"></i>
+                        </span>
+
+                        <span class="settings-hub__text">
+                            <span class="settings-hub__label">@item.Title</span>
+                            <span class="settings-hub__sub">@item.Desc</span>
+                        </span>
+
+                        <span class="settings-hub__meta badge rounded-pill bg-body-secondary text-muted fw-normal">
+                            @item.Meta
+                        </span>
+                    </div>
+                }
+            }
+        </nav>
+    </section>
+
+</div>

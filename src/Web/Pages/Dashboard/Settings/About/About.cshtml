@@ -1,0 +1,63 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/dashboard/settings/about"
+@model FTI.SQMS.Web.Pages.Dashboard.Settings.About.AboutModel
+
+@{
+    ViewData["Title"] = "Tentang Aplikasi";
+    ViewData["BreadcrumbLast"] = "Tentang Aplikasi";
+
+    const string Row = "list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 px-md-4 py-3";
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    <div>
+        <a href="/dashboard/settings" hx-boost="false"
+           class="btn bg-white border d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrow-left"></i>
+            <span>Kembali</span>
+        </a>
+    </div>
+
+    <section class="card shadow-sm border rounded-4 overflow-hidden">
+        <header class="card-header bg-transparent p-3 p-md-4">
+            <div class="d-flex align-items-center gap-3">
+                <span class="item-detail__section-icon">
+                    <i class="ph-duotone ph-info"></i>
+                </span>
+                <div>
+                    <h1 class="h5 fw-semibold mb-1">Tentang Aplikasi</h1>
+                    <p class="text-muted small mb-0">Informasi versi dan lisensi.</p>
+                </div>
+            </div>
+        </header>
+
+        <ul class="list-group list-group-flush">
+            <li class="@Row">
+                <span class="fw-medium">Nama aplikasi</span>
+                <span class="text-muted">FTI-SQMS</span>
+            </li>
+
+            <li class="@Row">
+                <span class="fw-medium">Tipe aplikasi</span>
+                <span class="text-muted">Smart Queue Management System (IoT &amp; AI)</span>
+            </li>
+
+            <li class="@Row">
+                <span class="fw-medium">Hak cipta</span>
+                <span class="text-muted">&copy; 2026 FTI Universitas Andalas</span>
+            </li>
+
+            <li class="@Row">
+                <span class="fw-medium">Versi</span>
+                <span class="font-monospace text-muted">1.0.0</span>
+            </li>
+        </ul>
+    </section>
+
+</div>

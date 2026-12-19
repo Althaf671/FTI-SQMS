@@ -1,0 +1,111 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/feature-flags"
+@model FTI.SQMS.Web.Pages.VendorConsole.FeatureManagement.FeatureFlagsModel
+
+@{
+    ViewData["Title"] = "Feature Flags";
+    ViewData["BreadcrumbLast"] = "Feature Flags";
+
+    var grouped = Model.Flags
+        .GroupBy(f => f.Category)
+        .ToArray();
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Feature Flags</h1>
+                <span class="badge rounded-pill mt-1 bg-success-subtle text-success-emphasis fw-normal"
+                      style="font-size: 0.75rem;">
+                    @Model.EnabledCount / @Model.Flags.Count aktif
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Aktifkan atau matikan modul secara live tanpa restart aplikasi.
+            </p>
+        </div>
+
+        <a href="/vendor-console/feature-flags"
+           class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+            <i class="ph-duotone ph-arrows-clockwise"></i>
+            <span>Muat Ulang</span>
+        </a>
+    </header>
+
+    @if (grouped.Length == 0)
+    {
+        <section class="card shadow-sm border rounded-4 p-5 text-center text-muted small">
+            Belum ada feature flag yang terdaftar di database.
+        </section>
+    }
+    else
+    {
+        @foreach (var group in grouped)
+        {
+            <section class="card shadow-sm border rounded-4 overflow-hidden">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="item-detail__section-icon">
+                            <i class="ph-duotone ph-toggle-right"></i>
+                        </span>
+                        <div>
+                            <h2 class="h6 fw-semibold mb-0">@group.Key</h2>
+                            <p class="text-muted small mb-0">Perubahan langsung menghapus cache dan berlaku seketika.</p>
+                        </div>
+                    </div>
+                    <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                        @group.Count(x => x.IsEnabled) / @group.Count() aktif
+                    </span>
+                </header>
+
+                <div class="card-body p-3 p-md-4 d-flex flex-column gap-2">
+                    @foreach (var flag in group)
+                    {
+                        <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between gap-3">
+                            <div class="min-w-0">
+                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                    <span class="fw-medium small">@flag.DisplayName</span>
+                                    <span class="font-monospace text-muted" style="font-size: 0.74rem;">@flag.Key</span>
+                                    <span class="badge rounded-pill @(flag.IsEnabled ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis") fw-normal"
+                                          style="font-size: 0.7rem;">
+                                        @(flag.IsEnabled ? "Aktif" : "Nonaktif")
+                                    </span>
+                                </div>
+                                <div class="text-muted mt-1" style="font-size: 0.78rem;">@flag.Description</div>
+                                @if (!string.IsNullOrWhiteSpace(flag.UpdatedBy))
+                                {
+                                    <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                                        Diubah oleh @flag.UpdatedBy &bull; @flag.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                                    </div>
+                                }
+                            </div>
+
+                            <form method="post" asp-page-handler="Toggle" hx-boost="false" data-no-spinner="true" class="flex-shrink-0">
+                                <input type="hidden" name="key" value="@flag.Key" />
+                                <input type="hidden" name="isEnabled" value="@((!flag.IsEnabled).ToString().ToLowerInvariant())" />
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           role="switch"
+                                           style="cursor: pointer; width: 2.5rem; height: 1.35rem;"
+                                           checked="@flag.IsEnabled"
+                                           onchange="this.form.submit()"
+                                           aria-label="Toggle @flag.DisplayName" />
+                                </div>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    }
+
+</div>

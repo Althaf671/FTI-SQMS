@@ -1,0 +1,133 @@
+//==================//
+// NOTYF            //
+//==================//
+
+.notyf {
+    position: fixed !important;
+    top: 0.75rem !important;
+    right: 0.75rem !important;
+    bottom: auto !important;
+    left: auto !important;
+
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-end;
+
+    width: min(380px, calc(100vw - 1.5rem)) !important;
+    max-width: calc(100vw - 1.5rem) !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 1090 !important;
+
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+.notyf .notyf__toast {
+    position: relative !important;
+    display: block !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+
+    margin: 0 0 var(--spacing-2) !important;
+    padding: 0 !important;
+
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+
+    overflow: visible !important;
+    pointer-events: auto;
+}
+
+.notyf .notyf__ripple,
+.notyf .notyf__icon,
+.notyf .notyf__dismiss {
+    display: none !important;
+}
+
+.notyf .notyf__wrapper {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+}
+
+.notyf .notyf__message {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+}
+
+// Solid toast surface
+.notyf .toast {
+    --bs-toast-bg: #ffffff;
+    --bs-toast-header-bg: #ffffff;
+    --bs-toast-header-color: #1f1b18;
+    --bs-toast-color: #1f1b18;
+
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #1f1b18 !important;
+    opacity: 1 !important;
+
+    border: 1px solid var(--toast-border) !important;
+    border-radius: var(--radius-element) !important;
+    box-shadow: var(--shadow-med) !important;
+
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+// Toast header
+.notyf .toast .toast-header {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #1f1b18 !important;
+
+    border-bottom: 1px solid var(--color-border-emphasized) !important;
+    opacity: 1 !important;
+}
+
+// Toast body
+.notyf .toast .toast-body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #1f1b18 !important;
+
+    opacity: 1 !important;
+    border-radius: 0 0 var(--radius-element) var(--radius-element);
+}
+
+// Last header without body
+.notyf .toast .toast-header:last-child {
+    border-bottom: 0 !important;
+    border-radius: var(--radius-element);
+}
+
+// Toast variants: border only
+.notyf .toast.text-bg-success,
+.notyf .toast.bg-success {
+    border-color: var(--toast-success) !important;
+}
+
+.notyf .toast.text-bg-danger,
+.notyf .toast.bg-danger {
+    border-color: var(--toast-error) !important;
+}
+
+.notyf .toast.text-bg-info,
+.notyf .toast.bg-info {
+    border-color: var(--toast-info) !important;
+}

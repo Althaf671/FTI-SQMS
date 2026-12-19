@@ -1,0 +1,97 @@
+@*
+    Barcelle — Reusable Searchable Dropdown (Bootstrap 5)
+    Mendukung 1 item (Label) maupun multi-item hingga 3 baris (Label + Subtitle + Meta).
+*@
+
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model DropdownViewModel
+
+@{
+    var inputId = string.IsNullOrWhiteSpace(Model.Id)
+        ? Model.Name.Replace(".", "_")
+        : Model.Id;
+
+    var selectedValue = Model.SelectedValue ?? string.Empty;
+    var selectedItem = Model.Items.FirstOrDefault(i => string.Equals(i.Value, selectedValue, StringComparison.OrdinalIgnoreCase));
+    var displayText = selectedItem?.Label
+        ?? (string.IsNullOrEmpty(selectedValue) && !string.IsNullOrWhiteSpace(Model.EmptyOptionLabel)
+            ? Model.EmptyOptionLabel
+            : Model.Placeholder);
+    var isPlaceholder = selectedItem is null;
+}
+
+<div class="dropdown app-dropdown" data-placeholder="@Model.Placeholder">
+    <input type="hidden" id="@inputId" name="@Model.Name" value="@selectedValue" class="app-dropdown__input" />
+
+    <button type="button"
+            class="app-dropdown__trigger"
+            data-bs-toggle="dropdown"
+            data-bs-auto-close="outside"
+            aria-expanded="false">
+        <span class="app-dropdown__trigger-text @(isPlaceholder ? "is-placeholder" : "")">@displayText</span>
+        <i class="ph-duotone ph-caret-down app-dropdown__chevron"></i>
+    </button>
+
+    <div class="dropdown-menu app-dropdown__menu">
+        @if (Model.Searchable)
+        {
+            <div class="app-dropdown__search-wrap">
+                <input type="text"
+                       class="form-control app-dropdown__search"
+                       placeholder="@Model.SearchPlaceholder"
+                       autocomplete="off" />
+            </div>
+        }
+
+        <div class="app-dropdown__list">
+            @if (!string.IsNullOrWhiteSpace(Model.EmptyOptionLabel))
+            {
+                var isEmptySelected = string.IsNullOrEmpty(selectedValue);
+                <button type="button"
+                        class="app-dropdown__item @(isEmptySelected ? "is-selected" : "")"
+                        data-value=""
+                        data-label="@Model.EmptyOptionLabel"
+                        data-search="@Model.EmptyOptionLabel">
+                    <span class="app-dropdown__item-content">
+                        <span class="app-dropdown__item-label fw-normal">@Model.EmptyOptionLabel</span>
+                    </span>
+                    <i class="ph-duotone ph-check app-dropdown__check"></i>
+                </button>
+            }
+
+            @foreach (var item in Model.Items)
+            {
+                var isSelected = string.Equals(item.Value, selectedValue, StringComparison.OrdinalIgnoreCase);
+                var searchText = $"{item.Label} {item.Subtitle} {item.Meta}".Trim();
+
+                <button type="button"
+                        class="app-dropdown__item @(isSelected ? "is-selected" : "")"
+                        data-value="@item.Value"
+                        data-label="@item.Label"
+                        data-search="@searchText">
+                    <span class="app-dropdown__item-content">
+                        <span class="app-dropdown__item-label">@item.Label</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Subtitle))
+                        {
+                            <span class="app-dropdown__item-subtitle">@item.Subtitle</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.Meta))
+                        {
+                            <span class="app-dropdown__item-meta">@item.Meta</span>
+                        }
+                    </span>
+                    <i class="ph-duotone ph-check app-dropdown__check"></i>
+                </button>
+            }
+
+            <div class="app-dropdown__empty d-none">Tidak ada hasil yang cocok.</div>
+        </div>
+    </div>
+</div>
+
+@if (Context.Items["__DropdownScripts"] is null)
+{
+    Context.Items["__DropdownScripts"] = true;
+    <script src="~/js/dropdown.js" asp-append-version="true"></script>
+}

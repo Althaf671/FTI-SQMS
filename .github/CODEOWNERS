@@ -1,0 +1,8 @@
+# Default owner untuk seluruh repository FTI-SQMS
+* @Althaf671
+
+# Infrastruktur & Deployment
+/docker-compose*.yml @Althaf671
+/nginx/ @Althaf671
+/scripts/ @Althaf671
+/.github/ @Althaf671

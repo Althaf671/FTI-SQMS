@@ -1,0 +1,199 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@using System.Text.Json
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model TimeSeriesChartViewModel
+
+@{
+    var uid = "ts-" + Guid.NewGuid().ToString("N")[..8];
+    var hasData = Model.Labels.Count > 0 && Model.Series.Any(s => s.Data.Count > 0);
+    var payload = JsonSerializer.Serialize(new
+    {
+        labels = Model.Labels,
+        secondaryUnit = Model.SecondaryYAxisUnit,
+        series = Model.Series.Select(s => new
+        {
+            name = s.Name,
+            data = s.Data,
+            color = s.Color,
+            type = s.Type,
+            smooth = s.Smooth,
+            showArea = s.ShowArea,
+            dashed = s.Dashed,
+            yAxisIndex = s.YAxisIndex,
+            unit = s.Unit
+        })
+    });
+}
+
+<section class="card rounded-4 border shadow-sm overflow-hidden">
+    <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div>
+            <h2 class="h6 fw-semibold mb-0">@Model.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+            {
+                <p class="text-muted small mb-0">@Model.Subtitle</p>
+            }
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @if (Model.Ranges.Count > 0)
+            {
+                <div class="btn-group btn-group-sm" role="group" aria-label="Rentang waktu grafik">
+                    @foreach (var range in Model.Ranges)
+                    {
+                        <a href="@range.Url"
+                           class="btn @(range.IsActive ? "btn-primary" : "bg-white border text-muted") px-3">
+                            @range.Label
+                        </a>
+                    }
+                </div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.Badge))
+            {
+                <span class="badge rounded-pill bg-body-secondary text-body fw-medium">@Model.Badge</span>
+            }
+        </div>
+    </header>
+
+    <div class="card-body p-3 p-md-4">
+        @if (!hasData)
+        {
+            <div class="d-flex align-items-center justify-content-center text-muted small" style="height: @(Model.HeightPx)px;">
+                @Model.EmptyMessage
+            </div>
+        }
+        else
+        {
+            <div id="@uid" style="width: 100%; height: @(Model.HeightPx)px;"></div>
+            <script type="application/json" id="@(uid)-data">@Html.Raw(payload)</script>
+            <script>
+                (() => {
+                    const el = document.getElementById('@uid');
+                    const dataEl = document.getElementById('@(uid)-data');
+                    if (!el || !dataEl) return;
+
+                    const cfg = JSON.parse(dataEl.textContent);
+
+                    const render = () => {
+                        if (!window.echarts) return;
+                        const existing = echarts.getInstanceByDom(el);
+                        if (existing) existing.dispose();
+
+                        const chart = echarts.init(el);
+                        const hasSecondary = !!cfg.secondaryUnit;
+
+                        const yAxis = [
+                            {
+                                type: 'value',
+                                minInterval: 1,
+                                splitLine: { lineStyle: { color: '#efede8' } },
+                                axisLabel: { color: '#8a867c', fontSize: 11 }
+                            }
+                        ];
+
+                        if (hasSecondary) {
+                            yAxis.push({
+                                type: 'value',
+                                splitLine: { show: false },
+                                axisLabel: {
+                                    color: '#8a867c',
+                                    fontSize: 11,
+                                    formatter: (v) => `${v} ${cfg.secondaryUnit}`
+                                }
+                            });
+                        }
+
+                        const series = cfg.series.map((s) => ({
+                            name: s.name,
+                            type: s.type,
+                            data: s.data,
+                            yAxisIndex: hasSecondary ? s.yAxisIndex : 0,
+                            smooth: s.type === 'line' ? s.smooth : undefined,
+                            symbol: 'circle',
+                            symbolSize: 5,
+                            showSymbol: cfg.labels.length <= 12,
+                            itemStyle: { color: s.color },
+                            lineStyle: s.type === 'line' ? {
+                                width: 2,
+                                color: s.color,
+                                type: s.dashed ? 'dashed' : 'solid'
+                            } : undefined,
+                            areaStyle: (s.type === 'line' && s.showArea) ? {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: s.color + '2e' },
+                                    { offset: 1, color: s.color + '03' }
+                                ])
+                            } : undefined,
+                            barMaxWidth: s.type === 'bar' ? 18 : undefined
+                        }));
+
+                        chart.setOption({
+                            animationDuration: 350,
+                            tooltip: {
+                                trigger: 'axis',
+                                backgroundColor: '#fff',
+                                borderColor: '#e7e4dc',
+                                borderWidth: 1,
+                                textStyle: { color: '#1c1b18', fontSize: 12 },
+                                valueFormatter: (val) => val
+                            },
+                            legend: {
+                                top: 0,
+                                right: 0,
+                                icon: 'circle',
+                                itemWidth: 8,
+                                itemHeight: 8,
+                                textStyle: { color: '#6b675e', fontSize: 12 }
+                            },
+                            grid: {
+                                top: 36,
+                                left: 12,
+                                right: hasSecondary ? 16 : 12,
+                                bottom: 8,
+                                containLabel: true
+                            },
+                            xAxis: {
+                                type: 'category',
+                                data: cfg.labels,
+                                boundaryGap: cfg.series.some((s) => s.type === 'bar'),
+                                axisLine: { lineStyle: { color: '#e7e4dc' } },
+                                axisTick: { show: false },
+                                axisLabel: { color: '#8a867c', fontSize: 11 }
+                            },
+                            yAxis,
+                            series
+                        });
+
+                        const ro = new ResizeObserver(() => {
+                            if (!document.body.contains(el)) {
+                                ro.disconnect();
+                                chart.dispose();
+                                return;
+                            }
+                            chart.resize();
+                        });
+                        ro.observe(el);
+                    };
+
+                    if (window.echarts) {
+                        render();
+                    } else {
+                        let script = document.querySelector('script[data-echarts-lib]');
+                        if (!script) {
+                            script = document.createElement('script');
+                            script.src = '/lib/echarts/dist/echarts.min.js';
+                            script.dataset.echartsLib = 'true';
+                            document.head.appendChild(script);
+                        }
+                        script.addEventListener('load', render, { once: true });
+                    }
+                })();
+            </script>
+        }
+    </div>
+</section>

@@ -1,0 +1,176 @@
+/* ---------- desktop sidebar ---------- */
+#sidebarDesktop {
+    flex: 0 0 230px;
+    width: 230px;
+    transition: width .2s ease, flex-basis .2s ease;
+    z-index: 10;
+}
+
+html.sidebar-collapsed #sidebarDesktop {
+    flex-basis: 76px;
+    width: 76px;
+}
+
+html.sidebar-collapsed #sidebarDesktop .sb-label {
+    display: none !important;
+}
+
+html.sidebar-collapsed #sidebarDesktop .sb-link,
+html.sidebar-collapsed #sidebarDesktop .sb-brand {
+    justify-content: center;
+}
+
+html.sidebar-collapsed .sb-icon-open {
+    display: none;
+}
+
+html:not(.sidebar-collapsed) .sb-icon-closed {
+    display: none;
+}
+
+code {
+    color: oklch(56% 0.021 213.5);
+}
+
+/* ---------- sidebar navigation ---------- */
+a.sb-link {
+    color: #6c757d;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+a.sb-link:hover {
+    color: #212529;
+    background-color: #f1f3f5;
+}
+
+a.sb-link[aria-current="page"] {
+    color: #212529;
+    background-color: #e9ecef;
+    font-weight: 500;
+}
+
+/* ---------- focus mode ---------- */
+html.focus-mode .app-header {
+    display: none !important;
+}
+
+html.focus-mode #main {
+    min-width: 0;
+}
+
+/* ---------- floating focus toggle ---------- */
+.focus-fab {
+    display: none;
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1090;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+.focus-fab:hover {
+    background: #f8f9fa;
+}
+
+html.focus-mode .focus-fab {
+    display: flex;
+}
+
+/* ---------- page transition ---------- */
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+#page-body {
+    animation: page-in .2s ease-out;
+}
+
+/* ---------- accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+
+    #page-body,
+    #sidebarDesktop {
+        animation: none;
+        transition: none;
+    }
+}
+
+body {
+    font-family: "Timeless Sans", sans-serif;
+    background-color: #f4f4f4;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+h1,
+.h1,
+h2,
+.h2 {
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+h3,
+.h3,
+h4,
+.h4 {
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+.btn-none {
+    border: none;
+    background-color: white;
+    padding: 0;
+    margin-top: -1rem;
+}
+
+.form-label.required::after {
+    content: " *";
+    color: var(--bs-danger, #dc3545);
+}
+
+.breadcrumb-item+.breadcrumb-item::before {
+    content: none !important;
+}
+
+.ph,
+.ph-duotone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.app-header .ph-duotone.ph-shield-check,
+.ph-duotone[class*="ph-arrow"],
+.ph-duotone[class*="ph-caret"],
+.data-table .ph-duotone,
+.dt-container .ph-duotone {
+    font-size: 14px;
+}
+
+.ph-duotone.ph-caret-right {
+    width: 18px;
+    height: 18px;
+    color: var(--bs-btn-color);
+}

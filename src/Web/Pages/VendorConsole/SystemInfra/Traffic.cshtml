@@ -1,0 +1,454 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/traffic"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model TrafficModel
+
+@{
+    ViewData["Title"] = "Requests & Traffic";
+    ViewData["BreadcrumbLast"] = "Requests & Traffic";
+
+    var snap = Model.Snapshot;
+    var allModalEntries = snap.AuthRequests
+        .Concat(snap.RateLimitedRequests)
+        .Concat(snap.RecentRequests.Take(50))
+        .DistinctBy(r => r.Id)
+        .ToArray();
+
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Total Request",
+            Value = snap.TotalRequests.ToString("N0"),
+            Subtitle = $"Sejak {snap.StartedAtUtc.ToLocalTime():HH:mm} • Sukses: {snap.SuccessCount:N0}",
+            Icon = "ph-globe",
+            Accent = "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Rata-rata Respons",
+            Value = $"{snap.AverageLatencyMs:0.#} ms",
+            Subtitle = $"Buffer {snap.BufferCount} / {snap.BufferCapacity} request terakhir",
+            Icon = "ph-gauge",
+            Accent = snap.AverageLatencyMs >= 500 ? "danger" : snap.AverageLatencyMs >= 200 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Error Rate",
+            Value = $"{snap.ErrorRatePercent:0.##}%",
+            Subtitle = $"4xx: {snap.ClientErrorCount:N0} • 5xx: {snap.ServerErrorCount:N0}",
+            Icon = "ph-warning-circle",
+            Accent = snap.ErrorRatePercent >= 5 ? "danger" : snap.ErrorRatePercent >= 1 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Kena Rate Limit",
+            Value = snap.RateLimitedCount.ToString("N0"),
+            Subtitle = "HTTP 429 Too Many Requests",
+            Icon = "ph-shield-warning",
+            Accent = snap.RateLimitedCount > 0 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Requests &amp; Traffic</h1>
+                <span class="badge rounded-pill mt-1 bg-success-subtle text-success-emphasis fw-normal"
+                      style="font-size: 0.75rem;">
+                    Live
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Pantau volume HTTP request, latensi rata-rata, error rate, dan status rate limiter secara real-time.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/traffic?range=@Model.Range"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+        </div>
+    </header>
+
+    @* 4 Metric Cards *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Full-Width Time-Series Chart *@
+    @await Html.PartialAsync("~/Pages/Shared/_TimeSeriesChart.cshtml", Model.TrafficChart)
+
+    @* 1. Top Endpoints (Full Width) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Top Endpoints</h2>
+                <p class="text-muted small mb-0">Endpoint dengan jumlah akses tertinggi.</p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                Top @snap.TopEndpoints.Count
+            </span>
+        </header>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium" style="width: 100px;">Method</th>
+                        <th class="py-3 fw-medium">Endpoint</th>
+                        <th class="text-end py-3 fw-medium">Total Hit</th>
+                        <th class="text-end py-3 fw-medium">Rata-rata</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.TopEndpoints.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted small py-4">
+                                Belum ada data request yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var ep in snap.TopEndpoints)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <span class="badge rounded-pill @TrafficModel.GetMethodBadgeClass(ep.Method) fw-medium font-monospace">
+                                        @ep.Method
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace" style="font-size: 0.85rem;">@ep.Path</td>
+                                <td class="text-end py-3 small fw-medium">@ep.HitCount.ToString("N0")</td>
+                                <td class="text-end py-3 small text-muted text-nowrap">@ep.AverageLatencyMs.ToString("0.#") ms</td>
+                                <td class="text-end pe-4 py-3 small">
+                                    @if (ep.ErrorCount > 0)
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium">
+                                            @ep.ErrorCount
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* 2. Riwayat Endpoint Auth (Full Width) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Endpoint Auth</h2>
+                <p class="text-muted small mb-0">Login, logout, 2FA, dan endpoint Identity lainnya.</p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.AuthRequests.Count / @snap.AuthBufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 440px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Method</th>
+                        <th class="py-3 fw-medium">Path</th>
+                        <th class="py-3 fw-medium">Status</th>
+                        <th class="py-3 fw-medium">Pengguna</th>
+                        <th class="text-end py-3 fw-medium">Durasi</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.AuthRequests.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted small py-4">
+                                Belum ada aktivitas endpoint auth yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var req in snap.AuthRequests)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @req.TimestampUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @TrafficModel.GetMethodBadgeClass(req.Method) fw-medium font-monospace">
+                                        @req.Method
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace" style="font-size: 0.85rem;">@req.Path</td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @TrafficModel.GetStatusBadgeClass(req.StatusCode) fw-medium font-monospace">
+                                        @req.StatusCode
+                                    </span>
+                                </td>
+                                <td class="py-3 small text-muted">@(req.UserName ?? "Anonymous")</td>
+                                <td class="text-end py-3 small fw-medium text-nowrap">@req.DurationInMs ms</td>
+                                <td class="text-end pe-4 py-3">
+                                    <button type="button"
+                                            class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                            data-bs-toggle="modal" data-bs-target="#reqModal-@req.Id">
+                                        <i class="ph-duotone ph-eye"></i>
+                                        <span>Detail</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* 3. Riwayat Request Terbaru Non-Auth (Full Width) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Request Terbaru</h2>
+                <p class="text-muted small mb-0">Request non-auth terbaru (hingga 50 baris).</p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.BufferCount / @snap.BufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Method</th>
+                        <th class="py-3 fw-medium">Path</th>
+                        <th class="py-3 fw-medium">Status</th>
+                        <th class="py-3 fw-medium">Pengguna</th>
+                        <th class="text-end py-3 fw-medium">Durasi</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.RecentRequests.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted small py-4">
+                                Belum ada request yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var req in snap.RecentRequests.Take(50))
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @req.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @TrafficModel.GetMethodBadgeClass(req.Method) fw-medium font-monospace">
+                                        @req.Method
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace" style="font-size: 0.85rem;">@req.Path</td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @TrafficModel.GetStatusBadgeClass(req.StatusCode) fw-medium font-monospace">
+                                        @req.StatusCode
+                                    </span>
+                                </td>
+                                <td class="py-3 small text-muted">@(req.UserName ?? "Anonymous")</td>
+                                <td class="text-end py-3 small fw-medium text-nowrap">@req.DurationInMs ms</td>
+                                <td class="text-end pe-4 py-3">
+                                    <button type="button"
+                                            class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                            data-bs-toggle="modal" data-bs-target="#reqModal-@req.Id">
+                                        <i class="ph-duotone ph-eye"></i>
+                                        <span>Detail</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* 4. Riwayat Rate Limit HTTP 429 (Full Width) *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Rate Limit (HTTP 429)</h2>
+                <p class="text-muted small mb-0">Buffer khusus yang tidak tergeser oleh traffic normal.</p>
+            </div>
+            <span class="badge rounded-pill @(snap.RateLimitedRequests.Count > 0 ? "bg-warning-subtle text-warning-emphasis" : "bg-body-secondary text-body") fw-medium">
+                @snap.RateLimitedRequests.Count / @snap.RateLimitBufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Method</th>
+                        <th class="py-3 fw-medium">Path</th>
+                        <th class="py-3 fw-medium">IP Klien</th>
+                        <th class="text-end py-3 fw-medium">Durasi</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.RateLimitedRequests.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted small py-4">
+                                Belum ada request yang terkena rate limit (HTTP 429).
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var req in snap.RateLimitedRequests)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @req.TimestampUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill @TrafficModel.GetMethodBadgeClass(req.Method) fw-medium font-monospace">
+                                        @req.Method
+                                    </span>
+                                </td>
+                                <td class="py-3 font-monospace" style="font-size: 0.85rem;">@req.Path</td>
+                                <td class="py-3 small font-monospace fw-medium text-danger">@(req.ClientIp ?? "-")</td>
+                                <td class="text-end py-3 small fw-medium text-nowrap">@req.DurationInMs ms</td>
+                                <td class="text-end pe-4 py-3">
+                                    <button type="button"
+                                            class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                            data-bs-toggle="modal" data-bs-target="#reqModal-@req.Id">
+                                        <i class="ph-duotone ph-eye"></i>
+                                        <span>Detail</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+@* Request Detail Modals *@
+@foreach (var req in allModalEntries)
+{
+    var statusTitle = TrafficModel.GetStatusTitle(req.StatusCode);
+    var statusExplanation = TrafficModel.GetStatusExplanation(req.StatusCode);
+    var alertClass = req.StatusCode >= 500
+        ? "bg-danger-subtle text-danger-emphasis"
+        : req.StatusCode >= 400
+            ? "bg-warning-subtle text-warning-emphasis"
+            : req.StatusCode >= 300
+                ? "bg-info-subtle text-info-emphasis"
+                : "bg-success-subtle text-success-emphasis";
+
+    <div class="modal fade" id="reqModal-@req.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge rounded-pill @TrafficModel.GetMethodBadgeClass(req.Method) font-monospace fw-medium">
+                            @req.Method
+                        </span>
+                        <h5 class="modal-title h6 fw-semibold mb-0">Detail Request</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div class="p-3 rounded-3 @alertClass small">
+                        <div class="fw-semibold mb-1">@req.StatusCode &mdash; @statusTitle</div>
+                        <div>@statusExplanation</div>
+                    </div>
+
+                    <div class="row g-3 small">
+                        <div class="col-12">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Endpoint</div>
+                            <div class="font-monospace fw-medium">@req.Method @req.Path</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Waktu</div>
+                            <div class="fw-medium">@req.TimestampUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Durasi</div>
+                            <div class="fw-semibold">@req.DurationInMs ms</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Pengguna</div>
+                            <div class="fw-medium">@(req.UserName ?? "Anonymous")</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Alamat IP</div>
+                            <div class="font-monospace">@(req.ClientIp ?? "-")</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer px-4 py-3 border-top">
+                    <button type="button" class="btn btn-sm bg-white border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+    <style>
+        .infra-metrics .metric-card .text-heading-lg {
+            font-size: 1.5rem !important;
+        }
+    </style>
+}

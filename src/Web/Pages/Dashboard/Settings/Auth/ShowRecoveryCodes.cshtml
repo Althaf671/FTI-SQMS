@@ -1,0 +1,61 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/dashboard/settings/auth/show-recovery-codes"
+@model FTI.SQMS.Web.Pages.Dashboard.Settings.Auth.ShowRecoveryCodesModel
+
+@{
+    ViewData["Title"] = "Kode Pemulihan";
+    ViewData["BreadcrumbLast"] = "Kode Pemulihan";
+    var codes = Model.RecoveryCodes ?? Array.Empty<string>();
+}
+
+<div class="item-detail d-flex flex-column gap-4" style="max-width: 640px;">
+
+    <div>
+        <a href="/dashboard/settings/auth/two-factor" hx-boost="false"
+           class="btn bg-white border shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrow-left"></i>
+            <span>Kembali</span>
+        </a>
+    </div>
+
+    <section class="card shadow-sm border rounded-4 overflow-hidden">
+        <header class="card-header bg-transparent p-3 p-md-4">
+            <div class="d-flex align-items-center gap-3">
+                <span class="item-detail__section-icon"><i class="ph-duotone ph-key"></i></span>
+                <div>
+                    <h1 class="h5 fw-semibold mb-1">Kode Pemulihan Anda</h1>
+                    <p class="text-muted small mb-0">Simpan kode ini di tempat aman. Kode tidak akan ditampilkan lagi.</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="card-body p-4 d-flex flex-column gap-3">
+            <div class="alert alert-warning small mb-0">
+                Jika Anda kehilangan perangkat autentikator dan tidak memiliki kode pemulihan ini, Anda tidak akan bisa mengakses akun Anda.
+            </div>
+
+            <div class="row g-2">
+                @foreach (var code in codes)
+                {
+                    <div class="col-6">
+                        <div class="p-2 rounded-3 bg-body-tertiary border text-center font-monospace fw-medium user-select-all">
+                            @code
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex justify-content-end pt-2">
+                <a href="/dashboard/settings/auth/two-factor" hx-boost="false" class="btn btn-primary">
+                    Selesai
+                </a>
+            </div>
+        </div>
+    </section>
+
+</div>

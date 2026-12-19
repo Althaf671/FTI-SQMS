@@ -1,0 +1,314 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/infrastructure"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model InfrastructureModel
+
+@{
+    ViewData["Title"] = "Server & Database";
+    ViewData["BreadcrumbLast"] = "Server & Database";
+
+    var snap = Model.Snapshot;
+    var shortUptime = snap.Uptime.TotalDays >= 1
+        ? $"{(int)snap.Uptime.TotalDays}h {snap.Uptime.Hours}j"
+        : snap.Uptime.TotalHours >= 1
+            ? $"{snap.Uptime.Hours}j {snap.Uptime.Minutes}m"
+            : snap.Uptime.TotalMinutes >= 1
+                ? $"{snap.Uptime.Minutes}m {snap.Uptime.Seconds}d"
+                : $"{snap.Uptime.Seconds} dtk";
+
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Uptime Aplikasi",
+            Value = shortUptime,
+            Subtitle = $"{snap.FrameworkDescription} • {snap.EnvironmentName}",
+            Icon = "ph-cpu",
+            Accent = "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Penggunaan RAM",
+            Value = InfrastructureModel.FormatBytes(snap.WorkingSetBytes),
+            Subtitle = $"{Model.MemoryUsagePercent}% dari {InfrastructureModel.FormatBytes(snap.GcTotalAvailableMemoryBytes)}",
+            Icon = "ph-memory",
+            Accent = Model.MemoryUsagePercent >= 80 ? "danger" : Model.MemoryUsagePercent >= 60 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Ukuran Database",
+            Value = snap.DatabaseHealthy ? InfrastructureModel.FormatBytes(snap.DatabaseSizeBytes) : "-",
+            Subtitle = snap.DatabaseHealthy ? $"PostgreSQL {snap.DatabaseVersion} • {snap.DatabaseLatencyMs} ms" : "Tidak terhubung",
+            Icon = "ph-database",
+            Accent = snap.DatabaseHealthy ? null : "danger",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Koneksi Aktif",
+            Value = snap.DatabaseHealthy ? snap.ActiveConnections.ToString() : "-",
+            ValueLimit = snap.DatabaseHealthy ? snap.MaxConnections.ToString() : null,
+            Subtitle = snap.DatabaseHealthy ? $"{Model.ConnectionUsagePercent}% dari batas maksimal" : "Koneksi terputus",
+            Icon = "ph-plugs-connected",
+            Accent = !snap.DatabaseHealthy || Model.ConnectionUsagePercent >= 80 ? "danger" : Model.ConnectionUsagePercent >= 60 ?
+"warning" : "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Server &amp; Database</h1>
+                <span
+                    class="badge rounded-pill mt-1 @(snap.DatabaseHealthy ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis") fw-normal"
+                    style="font-size: 0.75rem;">
+                    @(snap.DatabaseHealthy ? "Healthy" : "Degraded")
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Kesehatan aplikasi, memori, dan database secara langsung.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/infrastructure"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+        </div>
+    </header>
+
+    @* 4 Metric Cards (Barcelle standard) *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Detail Cards *@
+    <div class="row g-4">
+
+        @* App Runtime Detail *@
+        <div class="col-12 col-xl-6">
+            <section class="card h-100 rounded-4 border shadow-sm">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="item-detail__section-icon">
+                                <i class="ph-duotone ph-cpu"></i>
+                            </span>
+                            <div>
+                                <h2 class="h6 fw-semibold mb-0">Runtime &amp; Memori (.NET)</h2>
+                                <p class="text-muted small mb-0">@snap.MachineName &bull; @snap.ProcessArchitecture</p>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium">Online</span>
+                    </div>
+                </header>
+
+                <div class="card-body p-4 d-flex flex-column gap-4">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Sistem Operasi</div>
+                            <div class="fw-medium small">@snap.OsDescription</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">CPU &amp; Thread Aktif</div>
+                            <div class="fw-medium small">@snap.ProcessorCount core &bull; @snap.ThreadCount thread</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">GC Managed Heap</div>
+                            <div class="fw-medium small">@InfrastructureModel.FormatBytes(snap.GcHeapBytes)</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">GC Collections</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span
+                                    class="badge rounded-pill text-bg-light border text-body fw-normal font-monospace">G0:
+                                    @snap.Gen0Collections</span>
+                                    <span
+                                        class="badge rounded-pill text-bg-light border text-body fw-normal font-monospace">G1:
+                                        @snap.Gen1Collections</span>
+                                        <span
+                                            class="badge rounded-pill text-bg-light border text-body fw-normal font-monospace">G2:
+                                            @snap.Gen2Collections</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-auto pt-3 border-top d-flex flex-column gap-2">
+                                    <div class="d-flex justify-content-between small">
+                                        <span class="text-muted">Working Set / Kapasitas</span>
+                                        <span class="fw-medium">@Model.MemoryUsagePercent%</span>
+                                    </div>
+                                    <div class="progress rounded-pill" style="height: 6px;">
+                                        <div class="progress-bar @(Model.MemoryUsagePercent >= 80 ? "bg-danger" : Model.MemoryUsagePercent >= 60 ? "bg-warning" : "bg-success")"
+                                             role="progressbar" style="width: @Model.MemoryUsagePercent%;"
+                                             aria-valuenow="@Model.MemoryUsagePercent" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    @* PostgreSQL Detail *@
+                    <div class="col-12 col-xl-6">
+                        <section class="card h-100 rounded-4 border shadow-sm">
+                            <header class="card-header bg-transparent px-4 py-3 border-bottom">
+                                <div class="d-flex align-items-center justify-content-between gap-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="item-detail__section-icon">
+                                            <i class="ph-duotone ph-database"></i>
+                                        </span>
+                                        <div>
+                                            <h2 class="h6 fw-semibold mb-0">PostgreSQL @snap.DatabaseVersion</h2>
+                                            <p class="text-muted small mb-0">
+                                                Database <span class="font-monospace">@snap.DatabaseName</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="badge rounded-pill @(snap.DatabaseHealthy ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis") fw-medium">
+                                        @(snap.DatabaseHealthy ? "Connected" : "Disconnected")
+                                    </span>
+                                </div>
+                            </header>
+
+                            <div class="card-body p-4 d-flex flex-column gap-4">
+                                @if (!snap.DatabaseHealthy && !string.IsNullOrWhiteSpace(snap.DatabaseError))
+                                {
+                                    <div class="alert alert-danger rounded-3 mb-0 small" role="alert">
+                                        <strong>Koneksi gagal:</strong> @snap.DatabaseError
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Latensi Query</div>
+                                            <div class="fw-medium small">@snap.DatabaseLatencyMs ms</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Ukuran Total</div>
+                                            <div class="fw-medium small">@InfrastructureModel.FormatBytes(snap.DatabaseSizeBytes)</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Nama Database</div>
+                                            <div class="fw-medium small font-monospace">@snap.DatabaseName</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Tabel Terbesar</div>
+                                            @if (snap.TopTables.Count > 0)
+                                            {
+                                                var largest = snap.TopTables[0];
+                                                <div class="fw-medium small font-monospace">
+                                                    @largest.TableName <span
+                                                    class="text-muted fw-normal">(@InfrastructureModel.FormatBytes(largest.TotalSizeBytes))</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="fw-medium small text-muted">-</div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-auto pt-3 border-top d-flex flex-column gap-2">
+                                        <div class="d-flex justify-content-between small">
+                                            <span class="text-muted">Utilisasi Koneksi (@snap.ActiveConnections /
+                                                @snap.MaxConnections)</span>
+                                                <span class="fw-medium">@Model.ConnectionUsagePercent%</span>
+                                            </div>
+                                            <div class="progress rounded-pill" style="height: 6px;">
+                                                <div class="progress-bar @(Model.ConnectionUsagePercent >= 80 ? "bg-danger" : Model.ConnectionUsagePercent >= 60 ? "bg-warning" : "bg-success")"
+                                                     role="progressbar" style="width: @Model.ConnectionUsagePercent%;"
+                                                     aria-valuenow="@Model.ConnectionUsagePercent" aria-valuemin="0" aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </section>
+                        </div>
+
+                        @* Top Largest Tables *@
+                        @if (snap.DatabaseHealthy && snap.TopTables.Count > 0)
+                        {
+                            <div class="col-12">
+                                <section class="card rounded-4 border shadow-sm overflow-hidden">
+                                    <header
+                                        class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h2 class="h6 fw-semibold mb-0">Tabel Terbesar PostgreSQL</h2>
+                                            <p class="text-muted small mb-0">
+                                                8 tabel dengan penggunaan disk tertinggi (termasuk indeks &amp; TOAST).
+                                            </p>
+                                        </div>
+                                        <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                                            Top @snap.TopTables.Count
+                                        </span>
+                                    </header>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead style="background-color: #f8f7f4;">
+                                                <tr class="text-muted small">
+                                                    <th class="ps-4 py-3 fw-medium">Nama Tabel</th>
+                                                    <th class="text-end py-3 fw-medium">Estimasi Baris</th>
+                                                    <th class="text-end pe-4 py-3 fw-medium">Total Ukuran</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var table in snap.TopTables)
+                                                {
+                                                    <tr>
+                                                        <td class="ps-4 py-3 font-monospace small">@table.TableName</td>
+                                                        <td class="text-end py-3 small text-muted">@table.EstimatedRows.ToString("N0")</td>
+                                                        <td class="text-end pe-4 py-3 small fw-medium">
+                                                            @InfrastructureModel.FormatBytes(table.TotalSizeBytes)</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                </div>
+                            }
+
+                        </div>
+
+                    </div>
+
+                    @section Styles {
+                        <style>
+                            .infra-metrics .metric-card .text-heading-lg {
+                                font-size: 1.5rem !important;
+                            }
+                        </style>
+                    }

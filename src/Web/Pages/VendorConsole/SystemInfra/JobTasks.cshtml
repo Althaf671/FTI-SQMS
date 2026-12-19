@@ -1,0 +1,463 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/vendor-console/system/job-tasks"
+
+@using FTI.SQMS.Web.Pages.VendorConsole.SystemInfra
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@model JobTasksModel
+
+@{
+    ViewData["Title"] = "Jobs & Tasks";
+    ViewData["BreadcrumbLast"] = "Jobs & Tasks";
+
+    var snap = Model.Snapshot;
+    var metrics = new[]
+    {
+        new MetricViewModel
+        {
+            Title = "Active Workers",
+            Value = snap.Workers.Count.ToString(),
+            Subtitle = $"{snap.TotalExecutions:N0} eksekusi • {snap.TotalFailures:N0} gagal",
+            Icon = "ph-clock-countdown",
+            Accent = snap.TotalFailures > 0 ? "warning" : "success",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Outbox Pending",
+            Value = Model.OutboxPendingCount.ToString("N0"),
+            Subtitle = $"Terkirim: {Model.OutboxProcessedCount:N0} pesan",
+            Icon = "ph-tray",
+            Accent = Model.OutboxPendingCount > 20 ? "warning" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Outbox Failed",
+            Value = Model.OutboxFailedCount.ToString("N0"),
+            Subtitle = "Pesan gagal diproses",
+            Icon = "ph-warning-circle",
+            Accent = Model.OutboxFailedCount > 0 ? "danger" : null,
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        },
+        new MetricViewModel
+        {
+            Title = "Pending File Deletions",
+            Value = Model.PendingFileCount.ToString("N0"),
+            Subtitle = "Antrean hapus Cloudinary",
+            Icon = "ph-trash",
+            ShowDetailAction = true,
+            ShowDetailFooter = false
+        }
+    };
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    @* Page Header *@
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Jobs &amp; Tasks</h1>
+                <span class="badge rounded-pill mt-1 bg-success-subtle text-success-emphasis fw-normal"
+                      style="font-size: 0.75rem;">
+                    Live
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Status background worker, antrean Outbox Messages, dan antrean penghapusan file Cloudinary.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">
+                Diperbarui @snap.CollectedAtUtc.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+            <a href="/vendor-console/system/job-tasks"
+               class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="ph-duotone ph-arrows-clockwise"></i>
+                <span>Muat Ulang</span>
+            </a>
+        </div>
+    </header>
+
+    @* 4 Metric Cards *@
+    <div class="row g-3 infra-metrics">
+        @foreach (var metric in metrics)
+        {
+            <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", metric)
+            </div>
+        }
+    </div>
+
+    @* Background Workers Status *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Status Background Workers</h2>
+                <p class="text-muted small mb-0">
+                    Ringkasan siklus eksekusi setiap BackgroundService sejak @snap.StartedAtUtc.ToLocalTime().ToString("HH:mm").
+                </p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.Workers.Count worker
+            </span>
+        </header>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Worker</th>
+                        <th class="py-3 fw-medium">Status</th>
+                        <th class="text-end py-3 fw-medium">Total Run</th>
+                        <th class="text-end py-3 fw-medium">Item Diproses</th>
+                        <th class="text-end py-3 fw-medium">Rata-rata</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Terakhir Jalan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.Workers.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted small py-4">
+                                Belum ada siklus worker yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var w in snap.Workers)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <div class="font-monospace fw-medium" style="font-size: 0.85rem;">@w.JobName</div>
+                                    @if (!string.IsNullOrWhiteSpace(w.LastError))
+                                    {
+                                        <div class="text-danger text-truncate" style="max-width: 340px; font-size: 0.76rem;" title="@w.LastError">
+                                            @w.LastError
+                                        </div>
+                                    }
+                                </td>
+                                <td class="py-3">
+                                    @if (w.LastRunFailed)
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium">Error</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium">Healthy</span>
+                                    }
+                                </td>
+                                <td class="text-end py-3 small fw-medium">
+                                    @w.TotalRuns.ToString("N0")
+                                    @if (w.FailedRuns > 0)
+                                    {
+                                        <span class="text-danger ms-1">(@w.FailedRuns gagal)</span>
+                                    }
+                                </td>
+                                <td class="text-end py-3 small">@w.TotalItemsProcessed.ToString("N0")</td>
+                                <td class="text-end py-3 small text-muted text-nowrap">@w.AverageDurationMs.ToString("0.##") ms</td>
+                                <td class="text-end pe-4 py-3 small text-muted text-nowrap">
+                                    @(w.LastRunUtc.HasValue ? w.LastRunUtc.Value.ToLocalTime().ToString("dd MMM HH:mm:ss") : "-")
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @* 1x2 Grid: Outbox Messages (Left) + Pending File Deletions (Right) *@
+    <div class="row g-4 align-items-stretch">
+
+        @* Left 50%: Outbox Messages *@
+        <div class="col-12 col-xl-6">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100 d-flex flex-column">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Antrean Outbox Messages</h2>
+                        <p class="text-muted small mb-0">25 pesan domain event terbaru di PostgreSQL.</p>
+                    </div>
+                    <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                        @Model.OutboxPendingCount pending
+                    </span>
+                </header>
+
+                <div class="table-responsive flex-grow-1" style="max-height: 420px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                            <tr class="text-muted small">
+                                <th class="ps-4 py-3 fw-medium">Event</th>
+                                <th class="py-3 fw-medium">Status</th>
+                                <th class="text-end py-3 fw-medium">Waktu</th>
+                                <th class="text-end pe-4 py-3 fw-medium">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.RecentOutboxMessages.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted small py-4">
+                                        Tabel OutboxMessages kosong.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var msg in Model.RecentOutboxMessages)
+                                {
+                                    <tr>
+                                        <td class="ps-4 py-3">
+                                            <div class="font-monospace fw-medium" style="font-size: 0.8rem;">
+                                                @JobTasksModel.ShortTypeName(msg.Type)
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(msg.Error))
+                                            {
+                                                <div class="text-danger text-truncate" style="max-width: 260px; font-size: 0.76rem;" title="@msg.Error">
+                                                    @msg.Error
+                                                </div>
+                                            }
+                                        </td>
+                                        <td class="py-3">
+                                            @if (msg.ProcessedAt.HasValue)
+                                            {
+                                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium">Processed</span>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(msg.Error))
+                                            {
+                                                <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium">Failed (@msg.Attempts)</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-medium">Pending</span>
+                                            }
+                                        </td>
+                                        <td class="text-end py-3 small text-muted text-nowrap">
+                                            @msg.OccurredOn.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                                        </td>
+                                        <td class="text-end pe-4 py-3">
+                                            <button type="button"
+                                                    class="btn btn-sm bg-white border shadow-sm d-inline-flex align-items-center gap-1"
+                                                    data-bs-toggle="modal" data-bs-target="#outboxModal-@msg.Id">
+                                                <i class="ph-duotone ph-eye"></i>
+                                                <span>Detail</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        @* Right 50%: Pending File Deletions *@
+        <div class="col-12 col-xl-6">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100 d-flex flex-column">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Pending File Deletions</h2>
+                        <p class="text-muted small mb-0">Antrean file Cloudinary menunggu dihapus oleh FileRetentionWorker.</p>
+                    </div>
+                    <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                        @Model.PendingFileCount file
+                    </span>
+                </header>
+
+                <div class="table-responsive flex-grow-1" style="max-height: 420px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                            <tr class="text-muted small">
+                                <th class="ps-4 py-3 fw-medium">Public ID</th>
+                                <th class="py-3 fw-medium">Retry</th>
+                                <th class="text-end pe-4 py-3 fw-medium">Jadwal Hapus</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.PendingFiles.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted small py-4">
+                                        Tidak ada file tertunda untuk dihapus.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var file in Model.PendingFiles)
+                                {
+                                    <tr>
+                                        <td class="ps-4 py-3">
+                                            <div class="font-monospace text-truncate" style="max-width: 260px; font-size: 0.8rem;" title="@file.PublicId">
+                                                @file.PublicId
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(file.LastError))
+                                            {
+                                                <div class="text-danger text-truncate" style="max-width: 260px; font-size: 0.76rem;" title="@file.LastError">
+                                                    @file.LastError
+                                                </div>
+                                            }
+                                        </td>
+                                        <td class="py-3 small">
+                                            @if (file.RetryCount > 0)
+                                            {
+                                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-medium">@file.RetryCount×</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">0</span>
+                                            }
+                                        </td>
+                                        <td class="text-end pe-4 py-3 small text-muted text-nowrap">
+                                            @file.ScheduledDeleteAt.ToLocalTime().ToString("dd MMM HH:mm")
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    @* Recent Worker Executions *@
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Riwayat Eksekusi Worker Terbaru</h2>
+                <p class="text-muted small mb-0">Log siklus eksekusi worker terbaru di memori (RingBuffer).</p>
+            </div>
+            <span class="badge rounded-pill bg-body-secondary text-body fw-medium">
+                @snap.BufferCount / @snap.BufferCapacity
+            </span>
+        </header>
+
+        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #f8f7f4; position: sticky; top: 0; z-index: 1;">
+                    <tr class="text-muted small">
+                        <th class="ps-4 py-3 fw-medium">Waktu</th>
+                        <th class="py-3 fw-medium">Worker</th>
+                        <th class="py-3 fw-medium">Status</th>
+                        <th class="text-end py-3 fw-medium">Item</th>
+                        <th class="text-end pe-4 py-3 fw-medium">Durasi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap.RecentExecutions.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted small py-4">
+                                Belum ada eksekusi worker yang tercatat.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var exec in snap.RecentExecutions)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 small text-muted text-nowrap">
+                                    @exec.TimestampUtc.ToLocalTime().ToString("HH:mm:ss")
+                                </td>
+                                <td class="py-3">
+                                    <div class="font-monospace" style="font-size: 0.82rem;">@exec.JobName</div>
+                                    @if (!string.IsNullOrWhiteSpace(exec.ErrorMessage))
+                                    {
+                                        <div class="text-danger text-truncate" style="max-width: 380px; font-size: 0.76rem;" title="@exec.ErrorMessage">
+                                            @exec.ErrorMessage
+                                        </div>
+                                    }
+                                </td>
+                                <td class="py-3">
+                                    @if (exec.IsFailed)
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium">Failed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium">OK</span>
+                                    }
+                                </td>
+                                <td class="text-end py-3 small">@exec.ItemProcessed</td>
+                                <td class="text-end pe-4 py-3 small fw-medium text-nowrap">@exec.DurationMs.ToString("0.##") ms</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+@* Outbox Detail Modals *@
+@foreach (var msg in Model.RecentOutboxMessages)
+{
+    <div class="modal fade" id="outboxModal-@msg.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <div>
+                        <h5 class="modal-title h6 fw-semibold font-monospace mb-0">@JobTasksModel.ShortTypeName(msg.Type)</h5>
+                        <div class="small text-muted font-monospace" style="font-size: 0.76rem;">ID: @msg.Id</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div class="row g-3 small">
+                        <div class="col-md-4">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Terjadi Pada</div>
+                            <div class="fw-medium">@msg.OccurredOn.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Diproses Pada</div>
+                            <div class="fw-medium">@(msg.ProcessedAt.HasValue ? msg.ProcessedAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss") : "Belum diproses")</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted mb-1" style="font-size: 0.78rem;">Percobaan (Attempts)</div>
+                            <div class="fw-medium">@msg.Attempts</div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(msg.Error))
+                    {
+                        <div class="p-3 rounded-3 bg-danger-subtle text-danger-emphasis small">
+                            <strong>Error:</strong> @msg.Error
+                        </div>
+                    }
+
+                    <div>
+                        <div class="text-muted mb-1" style="font-size: 0.78rem;">Payload JSON</div>
+                        <pre class="p-3 rounded-3 bg-dark text-light small mb-0 overflow-auto" style="max-height: 300px; font-size: 0.78rem;">@JobTasksModel.FormatJson(msg.Payload)</pre>
+                    </div>
+                </div>
+                <div class="modal-footer px-4 py-3 border-top">
+                    <button type="button" class="btn btn-sm bg-white border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+    <style>
+        .infra-metrics .metric-card .text-heading-lg {
+            font-size: 1.5rem !important;
+        }
+    </style>
+}

@@ -1,0 +1,70 @@
+{
+  "version": "1.0",
+  "defaultProvider": "jsdelivr",
+  "libraries": [
+    {
+      "library": "htmx.org@2.0.4",
+      "destination": "wwwroot/lib/htmx/",
+      "files": [
+        "dist/htmx.min.js"
+      ]
+    },
+    {
+      "library": "lucide@0.475.0",
+      "destination": "wwwroot/lib/lucide/",
+      "files": [
+        "dist/umd/lucide.min.js"
+      ]
+    },
+    {
+      "library": "@phosphor-icons/web@2.1.1",
+      "destination": "wwwroot/lib/phosphor-icons/",
+      "files": [
+        "src/duotone/style.css",
+        "src/duotone/Phosphor-Duotone.woff2",
+        "src/duotone/Phosphor-Duotone.woff",
+        "src/duotone/Phosphor-Duotone.ttf",
+        "src/regular/style.css",
+        "src/regular/Phosphor.woff2",
+        "src/regular/Phosphor.woff",
+        "src/regular/Phosphor.ttf"
+      ]
+    },
+    {
+      "library": "quill@2.0.3",
+      "destination": "wwwroot/lib/quill/",
+      "files": [
+        "dist/quill.snow.css",
+        "dist/quill.js"
+      ]
+    },
+    {
+      "library": "datatables.net-dt@2.2.2",
+      "destination": "wwwroot/lib/datatables/",
+      "files": [
+        "css/dataTables.dataTables.min.css"
+      ]
+    },
+    {
+      "library": "datatables.net@2.2.2",
+      "destination": "wwwroot/lib/datatables/",
+      "files": [
+        "js/dataTables.min.js"
+      ]
+    },
+    {
+      "library": "echarts@5.6.0",
+      "destination": "wwwroot/lib/echarts/",
+      "files": [
+        "dist/echarts.min.js"
+      ]
+    },
+    {
+      "library": "@microsoft/signalr@8.0.7",
+      "destination": "wwwroot/lib/signalr/",
+      "files": [
+        "dist/browser/signalr.min.js"
+      ]
+    }
+  ]
+}

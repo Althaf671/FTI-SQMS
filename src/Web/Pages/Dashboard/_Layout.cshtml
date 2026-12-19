@@ -1,0 +1,62 @@
+@{
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+
+    ViewData["HideNavbar"] = true;
+    ViewData["HideFooter"] = true;
+    ViewData["NotyfInMain"] = true;
+}
+
+@section Head {
+    <script>
+        (() => {
+            try {
+                if (localStorage.getItem('sidebar-collapsed') === '1') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            } catch { }
+        })();
+    </script>
+    @await RenderSectionAsync("Head", required: false)
+}
+
+<div class="dashboard-shell d-flex w-100 overflow-hidden">
+
+    <aside id="sidebarDesktop" class="dashboard-shell__sidebar d-none d-lg-block flex-shrink-0 border-end">
+        <div class="dashboard-shell__sidebar-inner h-100 overflow-hidden">
+            @await Html.PartialAsync("~/Pages/Shared/_Sidebar.cshtml")
+        </div>
+
+        <button type="button" id="sidebarToggle"
+                class="dashboard-shell__toggle-button btn bg-white border shadow rounded-circle p-0 d-flex align-items-center justify-content-center"
+                aria-label="Ciutkan sidebar" aria-expanded="true">
+            <i class="ph-duotone ph-caret-left sb-icon-open"></i>
+            <i class="ph-duotone ph-caret-right sb-icon-closed"></i>
+        </button>
+    </aside>
+
+    <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="sidebarOffcanvas"
+         style="--bs-offcanvas-width: 260px;" aria-label="Sidebar">
+        <div class="offcanvas-body p-0 overflow-hidden">
+            @await Html.PartialAsync("~/Pages/Shared/_Sidebar.cshtml")
+        </div>
+    </div>
+
+    <main id="main" class="dashboard-shell__content d-flex flex-column flex-grow-1 overflow-hidden">
+
+        @await Html.PartialAsync("~/Pages/Shared/_Header.cshtml")
+
+        <div id="page-body" class="dashboard-shell__main flex-grow-1 d-flex flex-column overflow-auto p-4 gap-4">
+
+            @await Component.InvokeAsync("Notyf")
+
+            @RenderBody()
+
+            @await RenderSectionAsync("Styles", required: false)
+            @await RenderSectionAsync("Scripts", required: false)
+
+            <div class="dashboard-shell__footer mt-auto">
+                @await Html.PartialAsync("~/Pages/Shared/_Footer.cshtml")
+            </div>
+        </div>
+    </main>
+</div>

@@ -1,0 +1,520 @@
+@page "/display"
+@using FTI.SQMS.Web.Modules.Departments.Common.Enums
+@model FTI.SQMS.Web.Pages.Display.IndexModel
+
+@{
+    ViewData["Title"] = "Layar Antrean Ruang Tunggu";
+
+    var columnOrder = new[] { "SI", "IF", "TEKKOM" };
+    var departments = columnOrder
+        .Select(code => Model.Board.Departments.FirstOrDefault(d =>
+            string.Equals(d.DepartmentCode, code, StringComparison.OrdinalIgnoreCase)))
+        .Where(d => d is not null)
+        .Select(d => d!)
+        .ToList();
+
+    var maxRows = Math.Max(1, departments.Select(d => d.WaitingList.Count).DefaultIfEmpty(0).Max());
+}
+
+<div class="tv-page">
+    <header class="tv-topbar">
+        <div class="d-flex align-items-center gap-2">
+            <img src="https://res.cloudinary.com/dyxqjq1yp/image/upload/v1797615196/fti-logo_a3sjcu.png" alt="FTI UNAND"
+                 style="width: 34px; height: 34px; object-fit: contain;" />
+            <span class="fw-bold text-dark">FTI-SQMS<span class="d-none d-md-inline"> - Antrean
+                Kemahasiswaan</span></span>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <span id="signalrBadge" class="tv-pill tv-pill--normal">
+                    <span class="tv-status-dot bg-warning" id="signalrDot"></span>
+                    <span id="signalrText">Menghubungkan...</span>
+                </span>
+
+                <span id="tvClock" class="fw-bold text-dark font-monospace">--:--:--</span>
+            </div>
+        </header>
+
+        <div id="myTicketBanner"
+             class="d-none bg-primary-subtle text-primary-emphasis border-bottom px-3 py-2 small d-flex align-items-center justify-content-between">
+            <span>Melacak tiket Anda: <strong id="myTicketCode" class="font-monospace"></strong></span>
+            <button type="button" id="clearMyTicketBtn"
+                    class="btn btn-sm btn-link text-primary-emphasis p-0 text-decoration-none"
+                    style="border: none;">Hapus</button>
+        </div>
+
+        <div id="myTurnOverlay"
+             class="d-none position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-4"
+             style="background: rgba(17, 24, 39, 0.55); backdrop-filter: blur(4px); z-index: 1080;">
+            <div class="card border rounded-4 shadow-lg text-center w-100 overflow-hidden" style="max-width: 360px;">
+                <div class="card-body p-4 d-flex flex-column gap-3">
+                    <div class="text-uppercase text-muted fw-medium" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                        Panggilan Antrean
+                    </div>
+                    <div id="myTurnTicket" class="text-dark fw-medium"
+                         style="font-size: 2.75rem; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums;">
+                        -
+                    </div>
+                    <div class="pt-3 border-top">
+                        <div class="fw-medium text-dark mb-1">Giliran Anda</div>
+                        <p class="small text-muted mb-0">
+                            Silakan menuju <span id="myTurnDesk" class="text-dark fw-medium">Loket</span> sekarang.
+                        </p>
+                    </div>
+                    <button type="button" id="dismissMyTurnBtn" class="btn btn-primary w-100 py-2 mt-1">Mengerti</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="tv-table-wrap">
+            <table class="tv-table" id="displayTable">
+                <thead>
+                    <tr>
+                        @foreach (var dept in departments)
+                        {
+                            var headClass = dept.DeskStatus switch
+                            {
+                                ServiceDeskStatus.Paused => "bg-warning-subtle text-warning-emphasis",
+                                ServiceDeskStatus.Closed => "bg-danger-subtle text-danger-emphasis",
+                                _ => "bg-white text-dark"
+                            };
+                            <th data-head-code="@dept.DepartmentCode" class="@headClass">@dept.DepartmentName</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody id="displayTableBody">
+                    <tr class="tv-row-current">
+                        @foreach (var dept in departments)
+                        {
+                            var deskLabel = dept.DeskStatus switch
+                            {
+                                ServiceDeskStatus.Open => "Buka",
+                                ServiceDeskStatus.Paused => "Istirahat",
+                                _ => "Tutup"
+                            };
+                            <td data-current-code="@dept.DepartmentCode">
+                                <div class="tv-current-number">@(dept.CurrentTicket?.TicketNumber ?? "---")</div>
+                                <div class="tv-current-meta">
+                                    @(dept.CurrentTicket?.ServiceDeskName ?? dept.ActiveServiceDeskName ?? "Loket")<span
+                                    class="tv-meta-sep"> · </span><span class="tv-meta-status">@deskLabel</span>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+
+                    @for (var row = 0; row < maxRows; row++)
+                    {
+                        <tr class="tv-row-next">
+                            @foreach (var dept in departments)
+                            {
+                                var ticket = row < dept.WaitingList.Count ? dept.WaitingList[row] : null;
+                                <td>@(ticket?.TicketNumber ?? "")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </main>
+
+        <footer class="tv-footer-bar" id="displayFooter">
+            @foreach (var dept in departments)
+            {
+                var crowdingClass = dept.CrowdingLevel switch
+                {
+                    "Padat" => "tv-pill--padat",
+                    "Normal" => "tv-pill--normal",
+                    _ => "tv-pill--sepi"
+                };
+                <div class="tv-footer-cell">
+                    <span>Est. Tunggu: <strong class="text-dark">~@(dept.EstimatedWaitMinutes ?? 0) mnt</strong></span>
+                    <span class="tv-pill @crowdingClass">@(string.IsNullOrWhiteSpace(dept.CrowdingLevel) ? "Sepi" :
+                                                                                                                                                                                                        dept.CrowdingLevel)</span>
+                    </div>
+                }
+            </footer>
+        </div>
+
+        @section Scripts {
+            <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>
+            <script>
+                (() => {
+                    const COLUMN_ORDER = ['SI', 'IF', 'TEKKOM'];
+
+                    function updateClock() {
+                        const el = document.getElementById('tvClock');
+                        if (el) el.textContent = new Date().toLocaleTimeString('id-ID', { hour12: false });
+                    }
+                    updateClock();
+                    setInterval(updateClock, 1000);
+
+                    function deskStatusText(status) {
+                        if (status === 1 || status === 'Open') return 'Buka';
+                        if (status === 2 || status === 'Paused') return 'Istirahat';
+                        return 'Tutup';
+                    }
+
+                    function crowdingClass(level) {
+                        if (level === 'Padat') return 'tv-pill tv-pill--padat';
+                        if (level === 'Normal') return 'tv-pill tv-pill--normal';
+                        return 'tv-pill tv-pill--sepi';
+                    }
+
+                    let flashingDept = null;
+                    let flashingUntil = 0;
+
+                    function renderBoard(board) {
+                        if (!board || !Array.isArray(board.departments)) return;
+
+                        const myTicket = getMyTicket();
+                        if (myTicket) {
+                            const stillActive = board.departments.some((d) => {
+                                const cur = (d.currentTicket?.ticketNumber || '').trim().toUpperCase();
+                                if (cur === myTicket) return true;
+                                return (d.waitingList || []).some(
+                                    (w) => (w.ticketNumber || '').trim().toUpperCase() === myTicket
+                                );
+                            });
+                            if (!stillActive) {
+                                try { localStorage.removeItem(MY_TICKET_KEY); } catch { }
+                                document.getElementById('myTicketBanner')?.classList.add('d-none');
+                                document.getElementById('myTurnOverlay')?.classList.add('d-none');
+                            }
+                        }
+
+                        const ordered = COLUMN_ORDER
+                            .map((code) => board.departments.find((d) => (d.departmentCode || '').toUpperCase() === code))
+                            .filter(Boolean);
+
+                        ordered.forEach((dept) => {
+                            const th = document.querySelector(`[data-head-code="${dept.departmentCode}"]`);
+                            if (!th) return;
+                            if (dept.deskStatus === 2 || dept.deskStatus === 'Paused') {
+                                th.className = 'bg-warning-subtle text-warning-emphasis';
+                            } else if (dept.deskStatus === 0 || dept.deskStatus === 'Closed') {
+                                th.className = 'bg-danger-subtle text-danger-emphasis';
+                            } else {
+                                th.className = 'bg-white text-dark';
+                            }
+                        });
+
+                        const maxRows = Math.max(3, ...ordered.map((d) => (d.waitingList || []).length));
+                        const tbody = document.getElementById('displayTableBody');
+                        if (!tbody) return;
+
+                        const nowMs = Date.now();
+                        let html = '<tr class="tv-row-current">';
+                        ordered.forEach((dept) => {
+                            const num = dept.currentTicket?.ticketNumber ?? '---';
+                            const desk = dept.currentTicket?.serviceDeskName ?? dept.activeServiceDeskName ?? 'Loket';
+                            const status = deskStatusText(dept.deskStatus);
+                            const flashClass = (flashingDept === dept.departmentCode && nowMs < flashingUntil) ? ' is-flashing' : '';
+                            html += `<td data-current-code="${dept.departmentCode}" class="${flashClass.trim()}">
+                                                                                                                <div class="tv-current-number">${num}</div>
+                                                                                                                <div class="tv-current-meta">${desk}<span class="tv-meta-sep"> · </span><span class="tv-meta-status">${status}</span></div>
+                                                                                                            </td>`;
+                        });
+                        html += '</tr>';
+
+                        for (let r = 0; r < maxRows; r++) {
+                            html += '<tr class="tv-row-next">';
+                            ordered.forEach((dept) => {
+                                const item = (dept.waitingList || [])[r];
+                                html += `<td>${item ? item.ticketNumber : ''}</td>`;
+                            });
+                            html += '</tr>';
+                        }
+
+                        tbody.innerHTML = html;
+
+                        const footer = document.getElementById('displayFooter');
+                        if (footer) {
+                            footer.innerHTML = ordered.map((dept) => {
+                                const level = dept.crowdingLevel || 'Sepi';
+                                return `<div class="tv-footer-cell">
+                                                                                                        <span>Est. Tunggu: <strong class="text-dark">~${dept.estimatedWaitMinutes ?? 0} mnt</strong></span>
+                                                                                                        <span class="${crowdingClass(level)}">${level}</span>
+                                                                                                    </div>`;
+                            }).join('');
+                        }
+                    }
+
+                    let audioCtx = null;
+                    let cachedVoices = [];
+
+                    function loadVoices() {
+                        if ('speechSynthesis' in window) {
+                            cachedVoices = window.speechSynthesis.getVoices() || [];
+                        }
+                    }
+                    loadVoices();
+                    if ('speechSynthesis' in window && 'onvoiceschanged' in window.speechSynthesis) {
+                        window.speechSynthesis.onvoiceschanged = loadVoices;
+                    }
+
+                    const isPreviewIframe = window.self !== window.top;
+
+                    function unlockAudio() {
+                        if (isPreviewIframe) return;
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        if (!audioCtx) audioCtx = new AudioCtx();
+                        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => { });
+                    }
+                    unlockAudio();
+                    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+                    document.addEventListener('touchstart', unlockAudio, { passive: true });
+                    document.addEventListener('keydown', unlockAudio, { passive: true });
+
+                    function playDingDong() {
+                        try {
+                            unlockAudio();
+                            if (!audioCtx || audioCtx.state !== 'running') return;
+
+                            const now = audioCtx.currentTime;
+                            const notes = [
+                                { freq: 880, start: now, dur: 0.35 },
+                                { freq: 659.25, start: now + 0.32, dur: 0.55 }
+                            ];
+
+                            notes.forEach((n) => {
+                                const osc = audioCtx.createOscillator();
+                                const gain = audioCtx.createGain();
+                                osc.type = 'sine';
+                                osc.frequency.setValueAtTime(n.freq, n.start);
+
+                                gain.gain.setValueAtTime(0.0001, n.start);
+                                gain.gain.exponentialRampToValueAtTime(0.35, n.start + 0.02);
+                                gain.gain.exponentialRampToValueAtTime(0.0001, n.start + n.dur);
+
+                                osc.connect(gain);
+                                gain.connect(audioCtx.destination);
+                                osc.start(n.start);
+                                osc.stop(n.start + n.dur + 0.02);
+                            });
+                        } catch {
+                            // ignore audio errors
+                        }
+                    }
+
+                    function formatSpokenTicket(ticketNumber) {
+                        const raw = (ticketNumber || '').trim();
+                        const [prefix, number] = raw.split('-');
+                        const spokenPrefixMap = {
+                            IF: 'I, ef',
+                            SI: 'es, i',
+                            TEKKOM: 'tek kom'
+                        };
+                        const spokenPrefix = spokenPrefixMap[(prefix || '').toUpperCase()] || prefix || '';
+                        return number ? `${spokenPrefix}, ${number}` : spokenPrefix;
+                    }
+
+                    let currentTtsSource = null;
+                    const ttsBufferCache = new Map();
+
+                    function triggerBlueFlash(departmentCode) {
+                        flashingDept = departmentCode;
+                        flashingUntil = Date.now() + 3500;
+
+                        const cell = document.querySelector(`[data-current-code="${departmentCode}"]`);
+                        if (cell) {
+                            cell.classList.remove('is-flashing');
+                            void cell.offsetWidth;
+                            cell.classList.add('is-flashing');
+                            setTimeout(() => {
+                                if (Date.now() >= flashingUntil) {
+                                    const c = document.querySelector(`[data-current-code="${departmentCode}"]`);
+                                    if (c) c.classList.remove('is-flashing');
+                                }
+                            }, 3600);
+                        }
+                    }
+
+                    async function playTtsAudio(text, departmentCode) {
+                        const url = `/api/v1/queues/tts?text=${encodeURIComponent(text)}`;
+                        const minDelay = new Promise((r) => setTimeout(r, 300));
+
+                        try {
+                            unlockAudio();
+                            if (audioCtx && audioCtx.state === 'suspended') {
+                                await audioCtx.resume();
+                            }
+                            let decoded = ttsBufferCache.get(text);
+                            if (!decoded) {
+                                const res = await fetch(url);
+                                if (!res.ok) throw new Error('tts_fetch_failed');
+                                const rawBuf = await res.arrayBuffer();
+                                if (audioCtx) {
+                                    decoded = await audioCtx.decodeAudioData(rawBuf);
+                                    ttsBufferCache.set(text, decoded);
+                                }
+                            }
+
+                            await minDelay;
+
+                            if (decoded && audioCtx && audioCtx.state === 'running') {
+                                if (currentTtsSource) {
+                                    try { currentTtsSource.stop(); } catch { }
+                                }
+                                const source = audioCtx.createBufferSource();
+                                source.buffer = decoded;
+                                source.connect(audioCtx.destination);
+                                triggerBlueFlash(departmentCode);
+                                source.start(0);
+                                currentTtsSource = source;
+                                return;
+                            }
+                        } catch {
+                            // fallback to HTMLAudioElement below
+                        }
+
+                        await minDelay;
+                        triggerBlueFlash(departmentCode);
+                        try {
+                            if (window.__currentTtsAudio) {
+                                window.__currentTtsAudio.pause();
+                            }
+                            const audio = new Audio(url);
+                            window.__currentTtsAudio = audio;
+                            await audio.play();
+                        } catch {
+                            // browser blocked autoplay until user clicks display
+                        }
+                    }
+
+                    const MY_TICKET_KEY = 'fti_my_ticket';
+
+                    function getMyTicket() {
+                        try { return (localStorage.getItem(MY_TICKET_KEY) || '').trim().toUpperCase(); }
+                        catch { return ''; }
+                    }
+
+                    let wakeLockSentinel = null;
+
+                    async function syncWakeLock() {
+                        if (!('wakeLock' in navigator)) return;
+                        if (getMyTicket() && document.visibilityState === 'visible') {
+                            if (!wakeLockSentinel) {
+                                try {
+                                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                                    wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+                                } catch { }
+                            }
+                        } else if (wakeLockSentinel) {
+                            try { await wakeLockSentinel.release(); } catch { }
+                            wakeLockSentinel = null;
+                        }
+                    }
+
+                    function initMyTicketUi() {
+                        const banner = document.getElementById('myTicketBanner');
+                        const codeEl = document.getElementById('myTicketCode');
+                        const myTicket = getMyTicket();
+                        if (banner && codeEl && myTicket) {
+                            codeEl.textContent = myTicket;
+                            banner.classList.remove('d-none');
+                            syncWakeLock();
+                        }
+                        document.addEventListener('visibilitychange', syncWakeLock);
+                        document.getElementById('clearMyTicketBtn')?.addEventListener('click', () => {
+                            try { localStorage.removeItem(MY_TICKET_KEY); } catch { }
+                            banner?.classList.add('d-none');
+                            syncWakeLock();
+                        });
+                        document.getElementById('dismissMyTurnBtn')?.addEventListener('click', () => {
+                            document.getElementById('myTurnOverlay')?.classList.add('d-none');
+                        });
+                    }
+                    initMyTicketUi();
+
+                    function announceTicket(notification) {
+                        if (isPreviewIframe) {
+                            triggerBlueFlash(notification.departmentCode);
+                            return;
+                        }
+
+                        const myTicket = getMyTicket();
+                        if (myTicket) {
+                            triggerBlueFlash(notification.departmentCode);
+                            const called = (notification.ticketNumber || '').trim().toUpperCase();
+                            if (called === myTicket) {
+                                if (typeof navigator.vibrate === 'function') {
+                                    navigator.vibrate([300, 150, 300, 150, 500]);
+                                }
+                                playDingDong();
+                                const targetDesk = notification.serviceDeskName || notification.departmentName || 'Loket';
+                                playTtsAudio(`Giliran Anda, silakan menuju ${targetDesk}`, notification.departmentCode);
+                                const overlay = document.getElementById('myTurnOverlay');
+                                const tEl = document.getElementById('myTurnTicket');
+                                const dEl = document.getElementById('myTurnDesk');
+                                if (tEl) tEl.textContent = called;
+                                if (dEl) dEl.textContent = targetDesk;
+                                overlay?.classList.remove('d-none');
+                            }
+                            return;
+                        }
+
+                        playDingDong();
+
+                        const spokenNumber = formatSpokenTicket(notification.ticketNumber);
+                        const targetDesk = notification.serviceDeskName || notification.departmentName || '';
+                        const text = `Nomor antrean ${spokenNumber}, silakan menuju ${targetDesk}`;
+
+                        playTtsAudio(text, notification.departmentCode);
+                    }
+
+                    function setConnectionState(state) {
+                        const badge = document.getElementById('signalrBadge');
+                        const dot = document.getElementById('signalrDot');
+                        const text = document.getElementById('signalrText');
+                        if (!badge || !dot || !text) return;
+
+                        if (state === 'connected') {
+                            badge.className = 'tv-pill tv-pill--sepi';
+                            dot.className = 'tv-status-dot bg-success';
+                            text.textContent = 'Live';
+                        } else if (state === 'reconnecting') {
+                            badge.className = 'tv-pill tv-pill--normal';
+                            dot.className = 'tv-status-dot bg-warning';
+                            text.textContent = 'Menyambung ulang...';
+                        } else {
+                            badge.className = 'tv-pill tv-pill--padat';
+                            dot.className = 'tv-status-dot bg-danger';
+                            text.textContent = 'Terputus';
+                        }
+                    }
+
+                    if (!window.signalR) {
+                        setConnectionState('disconnected');
+                        return;
+                    }
+
+                    const connection = new signalR.HubConnectionBuilder()
+                        .withUrl('/hubs/queue')
+                        .withAutomaticReconnect()
+                        .build();
+
+                    connection.on('QueueUpdated', (board) => renderBoard(board));
+                    connection.on('TicketCalled', (notification) => announceTicket(notification));
+
+                    connection.onreconnecting(() => setConnectionState('reconnecting'));
+                    connection.onreconnected(() => {
+                        setConnectionState('connected');
+                        connection.invoke('JoinDisplayGroup').catch(console.error);
+                    });
+                    connection.onclose(() => setConnectionState('disconnected'));
+
+                    async function start() {
+                        try {
+                            await connection.start();
+                            await connection.invoke('JoinDisplayGroup');
+                            setConnectionState('connected');
+                        } catch {
+                            setConnectionState('disconnected');
+                            setTimeout(start, 3000);
+                        }
+                    }
+
+                    start();
+                })();
+            </script>
+        }

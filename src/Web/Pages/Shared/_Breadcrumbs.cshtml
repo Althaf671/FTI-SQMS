@@ -1,0 +1,114 @@
+@*
+    FTI-SQMS
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@{
+    var segments = Context.Request.Path.Value!
+        .Trim('/')
+        .Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+    var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["dashboard"] = "Dashboard",
+        ["admin"] = "Admin Prodi",
+        ["deanery"] = "Dekanat",
+        ["display"] = "Layar TV",
+        ["desk"] = "Konsol Loket",
+        ["queues"] = "Daftar Antrean",
+        ["status"] = "Status Loket",
+        ["reports"] = "Laporan & Rekap",
+        ["settings"] = "Pengaturan",
+        ["vendor-console"] = "Konsol Vendor",
+        ["system"] = "Sistem & Infrastruktur",
+        ["feature-flags"] = "Kontrol Fitur & Modul",
+        ["license-config"] = "Konfigurasi Lisensi"
+    };
+
+    var crumbs = new List<(string Label, string? Url)>();
+    var url = "";
+
+    foreach (var seg in segments)
+    {
+        url += "/" + seg;
+        if (labels.TryGetValue(seg, out var label))
+            crumbs.Add((label, url));
+    }
+
+    var lastIsId = segments.Length > 0 && !labels.ContainsKey(segments[^1]);
+    if (lastIsId)
+    {
+        var current = ViewData["BreadcrumbLast"] as string ?? "Detail";
+        crumbs.Add((current, null));
+    }
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb  mb-0 d-flex align-items-center">
+        @for (var i = 0; i < crumbs.Count; i++)
+        {
+            var isLast = i == crumbs.Count - 1;
+            var crumb = crumbs[i];
+            var isHome = string.Equals(crumb.Url, "/dashboard", StringComparison.OrdinalIgnoreCase);
+
+            @if (isLast && crumbs.Count > 2)
+            {
+                <li class="breadcrumb-item breadcrumb__overflow dropdown d-none align-items-center gap-2">
+                    <i class="ph-duotone ph-caret-right breadcrumb__separator"></i>
+
+                    <button type="button" class="breadcrumb__overflow-trigger" data-bs-toggle="dropdown" aria-expanded="false"
+                            aria-label="Tampilkan halaman sebelumnya">
+                        ...
+                    </button>
+
+                    <ul class="dropdown-menu shadow-sm">
+                        @for (var j = 1; j < crumbs.Count - 1; j++)
+                        {
+                            var parent = crumbs[j];
+
+                            <li>
+                                <a class="dropdown-item" href="@parent.Url" hx-boost="false">
+                                    @parent.Label
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+
+            <li class="breadcrumb-item d-flex align-items-center gap-2
+                @(isLast ? "active breadcrumb__last" : "")
+                @(i == 0 ? "breadcrumb__first" : "")
+                @(i > 0 && !isLast ? "breadcrumb__middle" : "")" aria-current="@(isLast ? "page" : null)">
+
+                @if (i > 0)
+                {
+                    <i class="ph-duotone ph-caret-right breadcrumb__separator"></i>
+                }
+
+                @if (isLast)
+                {
+                    <span class="d-inline-flex align-items-center gap-2">
+                        @if (isHome)
+                        {
+                            <i class="ph-duotone ph-house"></i>
+                        }
+                        @crumb.Label
+                    </span>
+                }
+                else
+                {
+                    <a href="@crumb.Url" hx-boost="false"
+                       class="text-dark text-decoration-none d-inline-flex align-items-center gap-2">
+                        @if (isHome)
+                        {
+                            <i class="ph-duotone ph-house"></i>
+                        }
+                        @crumb.Label
+                    </a>
+                }
+            </li>
+        }
+    </ol>
+</nav>

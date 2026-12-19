@@ -1,0 +1,70 @@
+//==================//
+// BREADCRUMBS      //
+//==================//
+
+nav[aria-label="breadcrumb"] {
+  font-size: 0.85rem;
+  opacity: 0.95;
+
+  .breadcrumb {
+    margin-bottom: 0;
+  }
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+
+@media (max-width: 767.98px) {
+  nav[aria-label="breadcrumb"] {
+    .breadcrumb {
+      flex-wrap: nowrap;
+      min-width: 0;
+      gap: var(--spacing-2);
+    }
+
+    .breadcrumb__middle {
+      display: none !important;
+    }
+
+    .breadcrumb__overflow {
+      display: flex !important;
+      flex: 0 0 auto;
+      position: relative;
+    }
+
+    .breadcrumb__overflow-trigger {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+      cursor: pointer;
+    }
+
+    .breadcrumb__separator {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .breadcrumb__last {
+      min-width: 0;
+    }
+
+    .dropdown-menu {
+      min-width: 180px;
+      padding: var(--spacing-1);
+      border-radius: var(--radius-element);
+    }
+
+    .dropdown-item {
+      padding: var(--spacing-2) var(--spacing-3);
+      font-size: var(--font-size-sm);
+      border-radius: var(--radius-inner);
+    }
+  }
+}

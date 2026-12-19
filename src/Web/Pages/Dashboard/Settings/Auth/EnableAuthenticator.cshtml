@@ -1,0 +1,181 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/dashboard/settings/auth/enable-authenticator"
+@model FTI.SQMS.Web.Pages.Dashboard.Settings.Auth.EnableAuthenticatorModel
+
+@{
+    ViewData["Title"] = "Konfigurasi Aplikasi Autentikator";
+    ViewData["BreadcrumbLast"] = "Konfigurasi Autentikator";
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    <div>
+        <a href="/dashboard/settings/auth/two-factor" hx-boost="false"
+           class="btn bg-white border d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrow-left"></i>
+            <span>Kembali</span>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        @* Kiri: QR Code + Verifikasi *@
+        <div class="col-12 col-xl-7">
+            <section class="card shadow-sm border rounded-4 overflow-hidden">
+                <header class="card-header bg-transparent p-3 p-md-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="item-detail__section-icon"><i class="ph-duotone ph-qr-code"></i></span>
+                        <div>
+                            <h1 class="h5 fw-semibold mb-1">Konfigurasi Aplikasi Autentikator</h1>
+                            <p class="text-muted small mb-0">Pindai kode QR atau masukkan kunci manual ke aplikasi
+                                autentikator Anda.</p>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div class="card-body p-4 d-flex flex-column gap-4">
+                        <ol class="d-flex flex-column gap-3 ps-3 mb-0 small text-muted">
+                            <li>Buka aplikasi autentikator pilihan Anda (lihat panduan di samping).</li>
+                            <li>
+                                Pindai kode QR di bawah ini atau masukkan kunci berikut secara manual:
+                                <div
+                                    class="mt-2 p-3 rounded-3 bg-body-tertiary d-flex flex-column align-items-center gap-3">
+                                    <div id="qrCode" class="bg-white p-2 rounded-3 border"></div>
+                                    <code class="fs-6 text-body user-select-all">@Model.SharedKey</code>
+                                </div>
+                            </li>
+                            <li>Masukkan 6 digit kode verifikasi yang muncul di aplikasi Anda.</li>
+                        </ol>
+
+                        <form method="post" class="d-flex flex-column gap-3 pt-3 border-top">
+                            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+                            <div>
+                                <label asp-for="Input.Code" class="form-label required">Kode Verifikasi</label>
+                                <input asp-for="Input.Code" class="form-control" autocomplete="one-time-code"
+                                       inputmode="numeric" placeholder="Masukkan 6 digit kode" />
+                                <span asp-validation-for="Input.Code" class="text-danger small"></span>
+                            </div>
+
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary">Verifikasi &amp; Aktifkan</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            @* Kanan: Tab Panduan + Slot Gambar Contoh *@
+            <aside class="col-12 col-xl-5">
+                <section class="card shadow-sm border rounded-4 overflow-hidden">
+                    <header class="card-header bg-transparent p-3 p-md-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="item-detail__section-icon"><i class="ph-duotone ph-device-mobile"></i></span>
+                            <div>
+                                <h2 class="h6 fw-semibold mb-0">Panduan Aplikasi</h2>
+                                <p class="text-muted small mb-0">Pilih aplikasi autentikator yang Anda gunakan.</p>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div class="card-body p-4 d-flex flex-column gap-3">
+                        <ul class="nav nav-pills nav-fill gap-2 p-1 rounded-3 bg-body-tertiary" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active small py-1 px-2" data-bs-toggle="tab"
+                                        data-bs-target="#tabGoogleAuth" type="button" role="tab">
+                                    Google
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link small py-1 px-2" data-bs-toggle="tab" data-bs-target="#tabMsAuth"
+                                        type="button" role="tab">
+                                    Microsoft
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link small py-1 px-2" data-bs-toggle="tab" data-bs-target="#tabAuthy"
+                                        type="button" role="tab">
+                                    Authy
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content">
+                            @* Tab 1: Google Authenticator *@
+                            <div class="tab-pane fade show active" id="tabGoogleAuth" role="tabpanel">
+                                <div class="d-flex flex-column gap-3">
+                                    <div class="rounded-3 border bg-body-tertiary d-flex flex-column align-items-center justify-content-center text-muted small gap-2"
+                                         style="min-height: 220px;">
+                                        <i class="ph-duotone ph-image" style="font-size: 28px;"></i>
+                                        <span>Slot gambar contoh — Google Authenticator</span>
+                                    </div>
+                                    <ol class="ps-3 mb-0 small text-muted d-flex flex-column gap-1">
+                                        <li>Buka <strong>Google Authenticator</strong> lalu ketuk tombol <strong>+</strong>.
+                                        </li>
+                                        <li>Pilih <strong>Pindai kode QR</strong> atau <strong>Masukkan kunci
+                                            penyiapan</strong>.</li>
+                                            <li>Salin 6 digit kode untuk akun <strong>Barcelle</strong>.</li>
+                                        </ol>
+                                    </div>
+                                </div>
+
+                                @* Tab 2: Microsoft Authenticator *@
+                                <div class="tab-pane fade" id="tabMsAuth" role="tabpanel">
+                                    <div class="d-flex flex-column gap-3">
+                                        <div class="rounded-3 border bg-body-tertiary d-flex flex-column align-items-center justify-content-center text-muted small gap-2"
+                                             style="min-height: 220px;">
+                                            <i class="ph-duotone ph-image" style="font-size: 28px;"></i>
+                                            <span>Slot gambar contoh — Microsoft Authenticator</span>
+                                        </div>
+                                        <ol class="ps-3 mb-0 small text-muted d-flex flex-column gap-1">
+                                            <li>Buka <strong>Microsoft Authenticator</strong> lalu ketuk ikon <strong>+</strong>
+                                                di kanan atas.</li>
+                                                <li>Pilih <strong>Akun lain (Google, Facebook, dll.)</strong> lalu pindai kode QR.
+                                                </li>
+                                                <li>Masukkan 6 digit kode yang muncul di daftar akun.</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+
+                                    @* Tab 3: Authy *@
+                                    <div class="tab-pane fade" id="tabAuthy" role="tabpanel">
+                                        <div class="d-flex flex-column gap-3">
+                                            <div class="rounded-3 border bg-body-tertiary d-flex flex-column align-items-center justify-content-center text-muted small gap-2"
+                                                 style="min-height: 220px;">
+                                                <i class="ph-duotone ph-image" style="font-size: 28px;"></i>
+                                                <span>Slot gambar contoh — Authy</span>
+                                            </div>
+                                            <ol class="ps-3 mb-0 small text-muted d-flex flex-column gap-1">
+                                                <li>Buka <strong>Authy</strong> lalu ketuk <strong>Add Account (+)</strong>.</li>
+                                                <li>Pilih <strong>Scan QR Code</strong> atau masukkan kunci secara manual.</li>
+                                                <li>Masukkan 6 digit kode dari akun <strong>Barcelle</strong>.</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </aside>
+                </div>
+
+            </div>
+
+            @section Scripts {
+                <partial name="_ValidationScriptsPartial" />
+                <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+                <script>
+                    (() => {
+                        const el = document.getElementById("qrCode");
+                        if (!el || typeof QRCode === "undefined") return;
+                        new QRCode(el, {
+                            text: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AuthenticatorUri)),
+                            width: 168,
+                            height: 168
+                        });
+                    })();
+                </script>
+            }

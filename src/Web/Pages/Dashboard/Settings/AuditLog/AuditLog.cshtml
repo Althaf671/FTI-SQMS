@@ -1,0 +1,167 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/dashboard/settings/audit-log"
+@model FTI.SQMS.Web.Pages.Dashboard.Settings.AuditLog.AuditLogModel
+
+@{
+    ViewData["Title"] = "Log Aktivitas";
+    ViewData["BreadcrumbLast"] = "Log Aktivitas";
+}
+
+<div class="item-detail d-flex flex-column gap-4">
+
+    <div class="d-flex justify-content-between align-items-center gap-2">
+        <a href="/dashboard/settings"
+           class="btn bg-white border shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="ph-duotone ph-arrow-left"></i>
+            <span>Kembali</span>
+        </a>
+    </div>
+
+    <section class="card shadow-sm border rounded-4 overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-3">
+            <span class="item-detail__section-icon"><i class="ph-duotone ph-clock-counter-clockwise"></i></span>
+            <div>
+                <h1 class="h5 fw-semibold mb-0">Log Aktivitas</h1>
+                <p class="text-muted small mb-0">Riwayat perubahan data dan aktivitas sistem di dashboard.</p>
+            </div>
+        </header>
+
+        <div class="card-body p-0">
+            @await Html.PartialAsync(
+                "~/Pages/Shared/_DataTable.cshtml",
+                Model.Logs,
+                new ViewDataDictionary(ViewData)
+                {
+                    ["DataTable"] = new
+                    {
+                        columns = new[]
+                        {
+                            "occurredOn",
+                            "actorUserName",
+                            "action",
+                            "entityType",
+                            "description",
+                            "ipAddress"
+                        },
+                        actions = new object[]
+                        {
+                            new { name = "detail-audit", label = "Detail", icon = "eye" }
+                        },
+                        borderless = true,
+                        search = true,
+                        filters = new[] { "action", "entityType", "occurredOn" }
+                    }
+                })
+        </div>
+    </section>
+
+    @* Modal: Detail Perubahan Audit Log *@
+    <div class="modal fade" id="auditLogDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Detail Log Aktivitas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body d-flex flex-column gap-3 small">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted mb-1">Aktor</div>
+                            <div class="fw-medium" data-audit-field="actorUserName">-</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted mb-1">Aksi</div>
+                            <div class="fw-medium" data-audit-field="action">-</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted mb-1">Entitas</div>
+                            <div class="fw-medium" data-audit-field="entityType">-</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted mb-1">ID Entitas</div>
+                            <code class="text-muted" data-audit-field="entityId">-</code>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted mb-1">Alamat IP</div>
+                            <div class="font-monospace" data-audit-field="ipAddress">-</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted mb-1">Waktu</div>
+                            <div data-audit-field="occurredOn">-</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-muted mb-1">Deskripsi</div>
+                        <div data-audit-field="description">-</div>
+                    </div>
+
+                    <div class="row g-3 pt-2 border-top">
+                        <div class="col-12 col-md-6">
+                            <div class="text-muted fw-medium mb-1">Nilai Sebelumnya</div>
+                            <pre class="bg-body-tertiary border rounded-3 p-2 mb-0 small"
+                                 style="max-height: 220px; overflow: auto;" data-audit-field="previousValues">-</pre>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="text-muted fw-medium mb-1">Nilai Baru</div>
+                            <pre class="bg-body-tertiary border rounded-3 p-2 mb-0 small"
+                                 style="max-height: 220px; overflow: auto;" data-audit-field="newValues">-</pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const modalEl = document.getElementById("auditLogDetailModal");
+            if (!modalEl) return;
+
+            const setField = (name, val) => {
+                const el = modalEl.querySelector(`[data-audit-field="${name}"]`);
+                if (el) el.textContent = val || "-";
+            };
+
+            const formatJson = (raw) => {
+                if (!raw) return "-";
+                try { return JSON.stringify(JSON.parse(raw), null, 2); }
+                catch { return String(raw); }
+            };
+
+            if (window.__auditLogActionHandler) {
+                document.removeEventListener("datatable:action", window.__auditLogActionHandler);
+            }
+
+            window.__auditLogActionHandler = (e) => {
+                const { name, action, row } = e.detail || {};
+                if ((name || action) !== "detail-audit" || !row) return;
+
+                setField("actorUserName", row.actorUserName);
+                setField("action", row.action);
+                setField("entityType", row.entityType);
+                setField("entityId", row.entityId);
+                setField("ipAddress", row.ipAddress);
+                setField("occurredOn", row.occurredOn ? new Date(row.occurredOn).toLocaleString("id-ID") : "-");
+                setField("description", row.description);
+                setField("previousValues", formatJson(row.previousValues));
+                setField("newValues", formatJson(row.newValues));
+
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            };
+
+            document.addEventListener("datatable:action", window.__auditLogActionHandler);
+        })();
+    </script>
+}

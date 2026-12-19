@@ -1,0 +1,76 @@
+$dash-head-h: 3.5rem;
+$dash-card-min-h: 300px;
+
+.dash-chevron { transition: transform .2s ease; }
+.dash-card.is-collapsed .dash-chevron { transform: rotate(180deg); }
+
+.dash-row:hover { background-color: var(--bs-tertiary-bg); }
+
+.dash-thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--bs-body-bg);
+}
+
+.dash-head { height: $dash-head-h; }
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+// mobile / tablet: tinggi mengikuti konten, collapse = sembunyikan body
+.dash-card.is-collapsed .dash-body { display: none; }
+
+// desktop: card memenuhi layar dan berbagi sisa tinggi
+@media (min-width: 992px) {
+
+  .dash-page {
+      min-height: fit-content;
+  }
+
+  // sambung rantai flex lewat tab
+  .dash-page > .tab-content {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dash-page > .tab-content > .tab-pane.active {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dash-main { flex: 1 1 auto; }
+
+  .dash-card {
+    flex: 1 1 0;
+    min-height: $dash-card-min-h;
+    transition: flex-grow .3s ease, min-height .3s ease;
+  }
+
+  .dash-card.is-collapsed {
+    flex-grow: 0;
+    min-height: calc(#{$dash-head-h} + 2px);   // wajib, supaya collapse bisa menyusut
+  }
+
+  .dash-body {
+    flex: 1 1 0;
+    transition: opacity .2s ease, visibility .3s;
+  }
+
+  .dash-card.is-collapsed .dash-body {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+  }
+}

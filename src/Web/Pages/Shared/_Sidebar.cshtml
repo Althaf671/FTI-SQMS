@@ -1,0 +1,221 @@
+@*
+    FTI-SQMS
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@using System.Security.Claims
+@using FTI.SQMS.Web.Extensions
+@using FTI.SQMS.Web.Infrastructures.Identity
+@using FTI.SQMS.Web.SharedKernel.Interfaces
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+
+@inject IFeatureFlagService FeatureFlagService
+
+@{
+    var path = (Context.Request.Path.Value ?? "/").TrimEnd('/');
+
+    var baseUrl = "/dashboard";
+
+    bool IsActive(string url) =>
+        path.Equals(url, StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase);
+
+    var userName = User.Identity?.Name ?? "User";
+    var userEmail = User.FindFirst(ClaimTypes.Email)?.Value;
+    
+    var initial = userName.Length > 0
+        ? char.ToUpperInvariant(userName[0]).ToString()
+        : "U";
+
+    var navigations = new[]
+    {
+        new NavMenu
+        {
+            Title = "Main",
+            NavItems = new()
+            {
+                new NavItem
+                {
+                    Label = "Dekanat",
+                    Icon = "ph-buildings",
+                    Url = $"{baseUrl}",
+                    RequiredPermission = AppPermissions.Deanery.ReadAll
+                },
+                new NavItem
+                {
+                    Label = "Konsol Loket",
+                    Icon = "ph-megaphone",
+                    Url = $"{baseUrl}/admin/desk",
+                    RequiredPermission = AppPermissions.Queues.Call
+                },
+                new NavItem
+                {
+                    Label = "Layar TV",
+                    Icon = "ph-television",
+                    Url = $"{baseUrl}/display",
+                    RequiredPermission = AppPermissions.Dashboard.Read
+                },
+            }
+        },
+        new NavMenu
+        {
+            Title = "Layanan Antrean",
+            NavItems = new()
+            {
+                new NavItem
+                {
+                    Label = "Daftar Antrean",
+                    Icon = "ph-queue",
+                    Url = $"{baseUrl}/admin/queues",
+                    RequiredPermission = AppPermissions.Queues.Read
+                },
+                new NavItem
+                {
+                    Label = "Status Loket",
+                    Icon = "ph-toggle-right",
+                    Url = $"{baseUrl}/admin/status",
+                    RequiredPermission = AppPermissions.Queues.ManageDesk
+                },
+                new NavItem
+                {
+                    Label = "Laporan & Rekap",
+                    Icon = "ph-chart-bar",
+                    Url = $"{baseUrl}/admin/reports",
+                    RequiredPermission = AppPermissions.Queues.Read
+                }
+            }
+        },
+        new NavMenu
+        {
+            Title = "Account",
+            NavItems = new()
+            {
+                new NavItem
+                {
+                    Label = "Pengaturan",
+                    Icon = "ph-gear",
+                    Url = $"{baseUrl}/settings",
+                    RequiredPermission = AppPermissions.Setting.ReadMyProfile
+                }
+            }
+        },
+    };
+}
+
+<aside class="sb-aside d-flex flex-column h-100">
+
+    @* brand *@
+    <div class="sb-brand d-flex align-items-center gap-2 flex-shrink-0">
+        <img src="https://res.cloudinary.com/dyxqjq1yp/image/upload/v1797615196/fti-logo_a3sjcu.png" alt="FTI-SQMS"
+             class="sb-logo-full img-fluid rounded-pill flex-shrink-0"
+             style="max-width: 35px; max-height: 35px; object-fit: contain;" />
+        <div class="sb-label d-flex flex-column fw-bold"
+             style="font-size: 0.72rem; line-height: 1.05; color: #6b7280; letter-spacing: -0.01em;">
+            <span>Fakultas</span>
+            <span>Teknologi</span>
+            <span>Informasi</span>
+        </div>
+
+        <img src="https://res.cloudinary.com/dyxqjq1yp/image/upload/v1797615196/fti-logo_a3sjcu.png" alt="FTI-SQMS"
+             class="sb-logo-icon" style="width: 35px; height: 35px; object-fit: contain;" />
+    </div>
+
+    @* menu *@
+    <nav class="sb-nav flex-grow-1 overflow-y-auto overflow-x-hidden" aria-label="Sidebar">
+        @foreach (var group in navigations)
+        {
+            var visibleItems = new List<NavItem>();
+            foreach (var item in group.NavItems)
+            {
+                if (item.RequiredPermission is not null && !User.HasPermissions(item.RequiredPermission))
+                    continue;
+
+                if (item.FeatureKey is not null && !await FeatureFlagService.IsEnabledAsync(item.FeatureKey,
+        Context.RequestAborted))
+                    continue;
+
+                visibleItems.Add(item);
+            }
+
+            if (visibleItems.Count == 0)
+            {
+                continue;
+            }
+
+            <div class="sb-group">
+                <div class="sb-label sb-group__title">
+                    @group.Title
+                </div>
+                <ul class="nav flex-column gap-1">
+                    @foreach (var item in visibleItems)
+                    {
+                        <li class="nav-item">
+                            <a href="@item.Url" data-sidebar-link data-sb-tooltip="@item.Label" class="sb-link"
+                               hx-boost="@(item.Url == "#" ? "false" : null)"
+                               aria-current="@(item.Url != "#" && IsActive(item.Url) ? "page" : null)">
+                                <i class="ph-duotone @item.Icon flex-shrink-0"></i>
+                                <span class="sb-label text-nowrap">@item.Label</span>
+
+                                @if (item.Badge is not null)
+                                {
+                                    <span class="sb-label badge text-bg-light border ms-auto">@item.Badge</span>
+                                }
+                                @if (item.Beta)
+                                {
+                                    <span class="sb-label badge bg-primary-subtle text-primary-emphasis ms-auto"
+                                          style="font-size: .65rem;">BETA</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </nav>
+
+    <div class="sb-footer">
+        <div class="sb-account-menu">
+            <form method="post" asp-page="/Identity/Logout" hx-boost="false">
+                <button type="submit" class="sb-logout-btn" data-sb-tooltip="Log out" aria-label="Log out">
+                    <i class="ph-duotone ph-sign-out flex-shrink-0"></i>
+                    <span class="sb-label text-nowrap">Log out</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</aside>
+
+<script>
+    (function () {
+        function initSidebarTooltips() {
+            if (!window.bootstrap || !bootstrap.Tooltip) return;
+
+            document.querySelectorAll('[data-sb-tooltip]').forEach(function (el) {
+                if (bootstrap.Tooltip.getInstance(el)) return;
+
+                new bootstrap.Tooltip(el, {
+                    title: el.getAttribute('data-sb-tooltip'),
+                    placement: 'right',
+                    trigger: 'hover',
+                    container: 'body'
+                });
+            });
+        }
+
+        function hideSidebarTooltips() {
+            document.querySelectorAll('.tooltip').forEach(function (t) { t.remove(); });
+        }
+
+        // listener dipasang sekali saja, walau partial ini dirender ulang oleh hx-boost
+        if (!window.__sbTooltipBound) {
+            window.__sbTooltipBound = true;
+            document.addEventListener('click', hideSidebarTooltips);
+            document.addEventListener('htmx:beforeRequest', hideSidebarTooltips);
+            document.addEventListener('htmx:afterSettle', initSidebarTooltips);
+            window.addEventListener('load', initSidebarTooltips);
+        }
+
+        initSidebarTooltips();
+    })();
+</script>

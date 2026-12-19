@@ -1,0 +1,274 @@
+@page "/dashboard/admin/reports"
+@using System.Text.Json
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+@model FTI.SQMS.Web.Pages.Dashboard.Admin.Reports.IndexModel
+
+@{
+    ViewData["Title"] = "Laporan & Rekap Layanan";
+    var r = Model.Report;
+    var hourlyLabelsJson = JsonSerializer.Serialize(r.HourlyDistribution.Select(h => h.Label));
+    var hourlyCountsJson = JsonSerializer.Serialize(r.HourlyDistribution.Select(h => h.Count));
+}
+
+<div class="d-flex flex-column gap-4">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h1 class="h4 fw-semibold mb-0">Laporan &amp; Rekap @r.DepartmentLabel</h1>
+            <p class="text-muted small mb-0 mt-1">
+                Statistik volume pengunjung, jam tersibuk, dan rata-rata durasi layanan.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.IsSuperAdmin)
+            {
+                <form method="get" action="/dashboard/admin/reports" hx-boost="false" class="d-inline-block" style="min-width: 200px;" onchange="this.submit()">
+                    <input type="hidden" name="range" value="@r.RangeDays" />
+                    @await Html.PartialAsync("~/Pages/Shared/_Dropdown.cshtml", new DropdownViewModel
+                    {
+                        Id = "deptSwitchReports",
+                        Name = "dept",
+                        SelectedValue = Model.ActiveDepartmentCode,
+                        Placeholder = "Pilih Prodi",
+                        Searchable = false,
+                        Items =
+                        [
+                            new DropdownItem { Value = "ALL", Label = "Semua Program Studi" },
+                            new DropdownItem { Value = "SI", Label = "Sistem Informasi" },
+                            new DropdownItem { Value = "IF", Label = "Informatika" },
+                            new DropdownItem { Value = "TEKKOM", Label = "Teknik Komputer" }
+                        ]
+                    })
+                </form>
+            }
+
+            <form method="get" action="/dashboard/admin/reports" hx-boost="false" class="d-inline-block" style="min-width: 145px;" onchange="this.submit()">
+                <input type="hidden" name="dept" value="@Model.ActiveDepartmentCode" />
+                @await Html.PartialAsync("~/Pages/Shared/_Dropdown.cshtml", new DropdownViewModel
+                {
+                    Id = "rangeSwitchReports",
+                    Name = "range",
+                    SelectedValue = r.RangeDays.ToString(),
+                    Placeholder = "Rentang",
+                    Searchable = false,
+                    Items =
+                    [
+                        new DropdownItem { Value = "1", Label = "Hari Ini" },
+                        new DropdownItem { Value = "7", Label = "7 Hari" },
+                        new DropdownItem { Value = "30", Label = "30 Hari" }
+                    ]
+                })
+            </form>
+
+            <div class="dropdown">
+                <button type="button"
+                        class="btn btn-primary dropdown-toggle d-inline-flex align-items-center gap-1"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                    <i class="ph-duotone ph-download-simple"></i>
+                    <span>Ekspor</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm small">
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2"
+                           href="/dashboard/admin/reports?handler=ExportCsv&dept=@Model.ActiveDepartmentCode&range=@r.RangeDays">
+                            <i class="ph-duotone ph-file-csv"></i>
+                            <span>Unduh CSV (Excel)</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2"
+                           href="/dashboard/admin/reports?handler=ExportPdf&dept=@Model.ActiveDepartmentCode&range=@r.RangeDays">
+                            <i class="ph-duotone ph-file-pdf"></i>
+                            <span>Unduh PDF (A4)</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Total Pengunjung",
+                Value = r.TotalTickets.ToString(),
+                Subtitle = $"{r.RangeDays} hari terakhir",
+                Description = "Total seluruh nomor antrean yang diterbitkan melalui Kiosk IoT, simulasi web, maupun walk-in pada periode terpilih.",
+                Icon = "ph-users-three",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Rata-rata Layanan",
+                Value = $"{r.AverageServiceMinutes:0.0} mnt",
+                Subtitle = "Durasi selesai per tiket",
+                Description = "Rata-rata selisih waktu mulai dilayani hingga selesai untuk seluruh tiket berstatus Completed pada periode ini.",
+                Icon = "ph-timer",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Tingkat Selesai",
+                Value = $"{r.CompletionRatePercent:0.0}%",
+                Subtitle = $"{r.CompletedCount} selesai / {r.SkippedCount + r.CancelledCount} terlewat",
+                Description = "Persentase tiket yang berhasil dilayani hingga selesai dibandingkan total tiket yang diterbitkan.",
+                Icon = "ph-check-circle",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Jam Tersibuk",
+                Value = r.PeakHourLabel,
+                Subtitle = "Peak hour (WIB)",
+                Description = "Rentang jam dengan volume pengambilan nomor antrean tertinggi untuk membantu penjadwalan staf loket.",
+                Icon = "ph-fire",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom">
+                    <h2 class="h6 fw-medium mb-0 text-dark">Distribusi Antrean per Jam (WIB)</h2>
+                    <small class="text-muted">Identifikasi jam tersibuk (peak hour) pelayanan kemahasiswaan</small>
+                </header>
+                <div class="card-body p-3">
+                    <div id="peakHourChart" style="height: 280px; width: 100%;"></div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom">
+                    <h2 class="h6 fw-medium mb-0 text-dark">Komposisi Status</h2>
+                    <small class="text-muted">Proporsi hasil layanan pada periode ini</small>
+                </header>
+                <div class="card-body p-3">
+                    <div id="statusPieChart" style="height: 280px; width: 100%;"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+            <div>
+                <h2 class="h6 fw-medium mb-0 text-dark">Rekap Harian per Program Studi</h2>
+                <small class="text-muted">Ringkasan throughput dan rata-rata durasi layanan</small>
+            </div>
+            <span class="badge rounded-pill text-bg-light border text-muted fw-normal">@r.DailyRows.Count baris</span>
+        </header>
+
+        <div class="table-responsive">
+            @if (r.DailyRows.Count == 0)
+            {
+                <div class="text-center text-muted py-5 small">
+                    Belum ada data antrean pada periode ini.
+                </div>
+            }
+            else
+            {
+                <table class="table table-hover align-middle mb-0" style="font-variant-numeric: tabular-nums;">
+                    <thead class="table-light">
+                        <tr class="small text-muted">
+                            <th class="ps-4 fw-normal">Tanggal</th>
+                            <th class="fw-normal">Program Studi</th>
+                            <th class="text-end fw-normal">Total Tiket</th>
+                            <th class="text-end fw-normal">Selesai</th>
+                            <th class="text-end fw-normal">Dilewati / Batal</th>
+                            <th class="pe-4 text-end fw-normal">Rata-rata Durasi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in r.DailyRows)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-medium text-dark">@row.Date.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-medium px-2 py-1 me-1" style="font-size: 0.74rem;">
+                                        @row.DepartmentCode
+                                    </span>
+                                    <span class="text-dark">@row.DepartmentName</span>
+                                </td>
+                                <td class="text-end fw-medium text-dark">@row.TotalTickets</td>
+                                <td class="text-end text-success">@row.CompletedCount</td>
+                                <td class="text-end text-muted">@row.SkippedOrCancelledCount</td>
+                                <td class="pe-4 text-end text-muted">@row.AverageServiceMinutes.ToString("0.0") mnt</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
+
+</div>
+
+@section Scripts {
+    <script src="~/lib/echarts/dist/echarts.min.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            if (!window.echarts) return;
+
+            const labels = @Html.Raw(hourlyLabelsJson);
+            const counts = @Html.Raw(hourlyCountsJson);
+
+            const barEl = document.getElementById('peakHourChart');
+            if (barEl) {
+                const barChart = echarts.init(barEl);
+                barChart.setOption({
+                    tooltip: { trigger: 'axis' },
+                    grid: { left: 36, right: 16, top: 20, bottom: 28 },
+                    xAxis: { type: 'category', data: labels, axisLine: { lineStyle: { color: '#e4e4e7' } }, axisLabel: { color: '#71717a' } },
+                    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#f4f4f5' } }, axisLabel: { color: '#71717a' } },
+                    series: [{
+                        name: 'Tiket',
+                        type: 'bar',
+                        barMaxWidth: 28,
+                        itemStyle: { color: '#3d6b52', borderRadius: [6, 6, 0, 0] },
+                        data: counts
+                    }]
+                });
+                window.addEventListener('resize', () => barChart.resize());
+            }
+
+            const pieEl = document.getElementById('statusPieChart');
+            if (pieEl) {
+                const pieChart = echarts.init(pieEl);
+                pieChart.setOption({
+                    tooltip: { trigger: 'item' },
+                    legend: { bottom: 0, textStyle: { color: '#71717a', fontSize: 12 } },
+                    series: [{
+                        type: 'pie',
+                        radius: ['48%', '74%'],
+                        center: ['50%', '44%'],
+                        label: { show: false },
+                        data: [
+                            { value: @r.CompletedCount, name: 'Selesai', itemStyle: { color: '#3d6b52' } },
+                            { value: @r.WaitingCount, name: 'Aktif/Menunggu', itemStyle: { color: '#d97706' } },
+                            { value: @r.SkippedCount, name: 'Dilewati', itemStyle: { color: '#9ca3af' } },
+                            { value: @r.CancelledCount, name: 'Batal', itemStyle: { color: '#dc2626' } }
+                        ]
+                    }]
+                });
+                window.addEventListener('resize', () => pieChart.resize());
+            }
+        })();
+    </script>
+}

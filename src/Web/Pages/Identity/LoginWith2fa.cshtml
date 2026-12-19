@@ -1,0 +1,67 @@
+@*
+    Barcelle
+    Copyright (c) 2026
+    Modification, redistribution, and commercial use are prohibited.
+*@
+
+@page "/identity/login-2fa"
+@model FTI.SQMS.Web.Pages.Identity.LoginWith2faModel
+
+@{
+    ViewData["Title"] = "Verifikasi Dua Langkah";
+    ViewData["HideNavbar"] = true;
+    ViewData["HideFooter"] = true;
+}
+
+@section Head {
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#f3eee5" />
+    <meta name="color-scheme" content="light" />
+}
+
+<div class="auth-background auth-login d-flex align-items-center justify-content-center min-vh-100 p-3">
+    <section class="card shadow-sm border rounded-4 p-4 p-md-5 w-100" style="max-width: 440px;">
+        <div class="d-flex flex-column gap-3">
+            <div>
+                <h1 class="h4 fw-semibold mb-1">Verifikasi Dua Langkah</h1>
+                <p class="text-muted small mb-0">
+                    Masukkan 6 digit kode dari aplikasi autentikator Anda.
+                </p>
+            </div>
+
+            <form method="post" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe"
+                  class="d-flex flex-column gap-3">
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+                <div>
+                    <label asp-for="Input.Code" class="form-label required">Kode Autentikator</label>
+                    <input asp-for="Input.Code" class="form-control text-center fs-5 tracking-widest"
+                           autocomplete="one-time-code" inputmode="numeric" placeholder="000 000" autofocus />
+                    <span asp-validation-for="Input.Code" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check">
+                    <input asp-for="Input.RememberMachine" class="form-check-input" />
+                    <label asp-for="Input.RememberMachine" class="form-check-label small text-muted">
+                        Ingat perangkat ini
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Verifikasi &amp; Masuk</button>
+            </form>
+
+            <div class="border-top pt-3 text-center small text-muted">
+                Tidak bisa mengakses aplikasi autentikator?
+                <a asp-page="./LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl"
+                   class="text-decoration-none fw-medium">
+                    Gunakan kode pemulihan
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

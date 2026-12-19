@@ -1,0 +1,112 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Lacak Antrean - FTI-SQMS";
+}
+
+<div class="vh-100 overflow-hidden d-flex align-items-center justify-content-center px-3" style="background: #f8f9fa;">
+    <div class="card border rounded-4 shadow-sm w-100" style="max-width: 440px;">
+        <div class="card-body p-4 p-md-5 text-center d-flex flex-column gap-4">
+            <div class="d-flex flex-column align-items-center gap-2">
+                <img src="https://res.cloudinary.com/dyxqjq1yp/image/upload/v1797615196/fti-logo_a3sjcu.png"
+                     alt="FTI UNAND" style="width: 48px; height: 48px; object-fit: contain;" />
+                <h1 class="h5 fw-semibold text-dark mb-0 mt-1">Masukkan Kode Antrean Anda</h1>
+                <p class="small text-muted mb-0">
+                    Setelah mengecek, Anda akan diarahkan ke halaman Ruang Tunggu dan dipanggil secara personal. Biarkan halaman tetap terbuka serta pastikan suara atau getaran HP Anda aktif.
+                </p>
+            </div>
+
+            <form id="ticketLookupForm" class="d-flex flex-column gap-3" autocomplete="off">
+                <div>
+                    <input type="text" id="ticketCodeInput" name="code"
+                           class="form-control form-control-lg text-center fw-medium font-monospace" placeholder="IF-001"
+                           maxlength="10" spellcheck="false" inputmode="text" aria-label="Kode Antrean"
+                           style="letter-spacing: 0.18em; font-size: 1.5rem; padding-block: 0.85rem; text-transform: uppercase;" />
+                </div>
+
+                <div id="ticketLookupError" class="alert alert-danger py-2 px-3 small mb-0 d-none" role="alert"></div>
+
+                <button type="submit" id="ticketLookupBtn"
+                        class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i class="ph-duotone ph-magnifying-glass"></i>
+                    <span>Cek Status Antrean</span>
+                </button>
+            </form>
+
+            <div class="pt-3 border-top d-flex align-items-center justify-content-center small">
+                <a href="/display"
+                   class="link-secondary link-offset-2 link-underline-opacity-0 link-underline-opacity-100-hover">
+                    Ruang Tunggu
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const input = document.getElementById('ticketCodeInput');
+            if (!input) return;
+
+            input.addEventListener('input', () => {
+                const raw = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                let prefix = '';
+                let digits = '';
+
+                if (raw.startsWith('TEKKOM')) {
+                    prefix = 'TEKKOM';
+                    digits = raw.slice(6).replace(/\D/g, '').slice(0, 3);
+                    input.value = `${prefix}-${digits}`;
+                } else if (raw.startsWith('IF') || raw.startsWith('SI')) {
+                    prefix = raw.slice(0, 2);
+                    digits = raw.slice(2).replace(/\D/g, '').slice(0, 3);
+                    input.value = `${prefix}-${digits}`;
+                } else {
+                    input.value = raw.slice(0, 6);
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && input.value.endsWith('-')) {
+                    e.preventDefault();
+                    input.value = input.value.slice(0, -2);
+                }
+            });
+
+            const form = document.getElementById('ticketLookupForm');
+            const errBox = document.getElementById('ticketLookupError');
+            const submitBtn = document.getElementById('ticketLookupBtn');
+
+            form?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const code = input.value.trim().toUpperCase();
+                if (!code || !/^(IF|SI|TEKKOM)-\d{3}$/.test(code)) {
+                    errBox.textContent = 'Format kode tidak valid. Contoh: IF-001, SI-002, atau TEKKOM-003.';
+                    errBox.classList.remove('d-none');
+                    return;
+                }
+
+                errBox.classList.add('d-none');
+                submitBtn.disabled = true;
+
+                try {
+                    const res = await fetch(`/api/v1/queues/tickets/${encodeURIComponent(code)}`);
+                    if (!res.ok) {
+                        errBox.textContent = 'Nomor antrean tidak ditemukan atau sudah selesai hari ini.';
+                        errBox.classList.remove('d-none');
+                        return;
+                    }
+                    const data = await res.json();
+                    localStorage.setItem('fti_my_ticket', data.ticketNumber);
+                    window.location.href = '/display';
+                } catch {
+                    errBox.textContent = 'Gagal terhubung ke server. Coba lagi beberapa saat.';
+                    errBox.classList.remove('d-none');
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+        })();
+    </script>
+}

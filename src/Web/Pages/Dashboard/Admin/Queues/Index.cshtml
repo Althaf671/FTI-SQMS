@@ -1,0 +1,164 @@
+@page "/dashboard/admin/queues"
+@using FTI.SQMS.Web.SharedKernel.Models.Views
+@model FTI.SQMS.Web.Pages.Dashboard.Admin.Queues.IndexModel
+
+@{
+    ViewData["Title"] = "Daftar Antrean";
+}
+
+<div class="d-flex flex-column gap-4">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Daftar Antrean @(string.IsNullOrEmpty(Model.DepartmentName) ? Model.ActiveDepartmentCode : Model.DepartmentName)</h1>
+                <span class="badge rounded-pill text-bg-light border text-muted fw-normal">@Model.Tickets.Count total</span>
+            </div>
+            <p class="text-muted small mb-0 mt-1">
+                Pantau seluruh tiket antrean sesi hari ini, filter status, dan terbitkan tiket walk-in.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.IsSuperAdmin)
+            {
+                <form method="get" action="/dashboard/admin/queues" hx-boost="false" class="d-inline-block" style="min-width: 190px;" onchange="this.submit()">
+                    @await Html.PartialAsync("~/Pages/Shared/_Dropdown.cshtml", new DropdownViewModel
+                    {
+                        Id = "deptSwitchQueues",
+                        Name = "dept",
+                        SelectedValue = Model.ActiveDepartmentCode,
+                        Placeholder = "Pilih Prodi",
+                        Searchable = false,
+                        Items =
+                        [
+                            new DropdownItem { Value = "SI", Label = "Sistem Informasi" },
+                            new DropdownItem { Value = "IF", Label = "Informatika" },
+                            new DropdownItem { Value = "TEKKOM", Label = "Teknik Komputer" }
+                        ]
+                    })
+                </form>
+            }
+
+            @if (Model.IsSuperAdmin)
+            {
+                <button type="button"
+                        class="btn btn-primary d-inline-flex align-items-center gap-1"
+                        data-bs-toggle="modal"
+                        data-bs-target="#walkInConfirmModal">
+                    <i class="ph-duotone ph-plus-circle"></i>
+                    <span>Tiket Walk-In</span>
+                </button>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="IssueWalkIn" hx-boost="false">
+                    <input type="hidden" name="departmentCode" value="@Model.ActiveDepartmentCode" />
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                        <i class="ph-duotone ph-plus-circle"></i>
+                        <span>Tiket Walk-In</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Menunggu",
+                Value = Model.WaitingCount.ToString(),
+                Subtitle = Model.WaitingCount > 0 ? "Siap dipanggil di loket" : "Tidak ada yang menunggu",
+                Description = "Jumlah tiket berstatus Waiting pada sesi hari ini yang belum dipanggil ke meja layanan.",
+                Icon = "ph-clock",
+                FilterKey = "status",
+                FilterValue = "Waiting",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Sedang Dilayani",
+                Value = Model.ActiveServingCount.ToString(),
+                Subtitle = Model.ActiveServingCount > 0 ? "Aktif di meja layanan" : "Belum ada panggilan aktif",
+                Description = "Jumlah tiket yang saat ini sedang dipanggil (Called) atau sedang dilayani (Serving) oleh admin prodi.",
+                Icon = "ph-megaphone",
+                FilterKey = "status",
+                FilterValue = "Serving",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Selesai",
+                Value = Model.CompletedCount.ToString(),
+                Subtitle = Model.CompletedCount > 0 ? "Layanan tuntas hari ini" : "Belum ada tiket selesai",
+                Description = "Jumlah tiket yang telah selesai dilayani hari ini dengan catatan waktu mulai dan selesai lengkap.",
+                Icon = "ph-check-circle",
+                FilterKey = "status",
+                FilterValue = "Completed",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+        <div class="col-6 col-xl-3">
+            @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
+            {
+                Title = "Dilewati / Batal",
+                Value = Model.SkippedOrCancelledCount.ToString(),
+                Subtitle = Model.SkippedOrCancelledCount > 0 ? "Tidak hadir atau dibatalkan" : "Belum ada yang dilewati",
+                Description = "Jumlah tiket yang dilewati karena mahasiswa tidak hadir saat dipanggil atau dibatalkan dari antrean.",
+                Icon = "ph-skip-forward",
+                FilterKey = "status",
+                FilterValue = "Skipped",
+                ShowDetailAction = true,
+                ShowDetailFooter = true
+            })
+        </div>
+    </div>
+
+    @await Html.PartialAsync("~/Pages/Shared/_DataTable.cshtml", Model.Tickets, new ViewDataDictionary(ViewData)
+    {
+        ["DataTable"] = new
+        {
+            searchPlaceholder = "Cari nomor tiket...",
+            emptyText = "Belum ada tiket antrean hari ini.",
+            columns = new[] { "ticketNumber", "status", "sourceChannel", "serviceDeskName", "estimatedWaitMinutes", "issuedAt" }
+        }
+    })
+</div>
+
+@if (Model.IsSuperAdmin)
+{
+    <div class="modal fade" id="walkInConfirmModal" tabindex="-1" aria-labelledby="walkInConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="ph-duotone ph-question text-primary fs-5"></i>
+                        <h5 class="modal-title fw-semibold" id="walkInConfirmModalLabel">Konfirmasi Tiket Walk-In</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body small text-muted">
+                    Apakah Anda yakin ingin menerbitkan tiket walk-in untuk Program Studi <strong>@(string.IsNullOrEmpty(Model.DepartmentName) ? Model.ActiveDepartmentCode : Model.DepartmentName) (@Model.ActiveDepartmentCode)</strong>? Pastikan tidak tertukar dengan program studi lain.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn bg-white border" data-bs-dismiss="modal">Batal</button>
+                    <form method="post" asp-page-handler="IssueWalkIn" hx-boost="false">
+                        <input type="hidden" name="departmentCode" value="@Model.ActiveDepartmentCode" />
+                        <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                            <i class="ph-duotone ph-plus-circle"></i>
+                            <span>Ya, Terbitkan Tiket</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
