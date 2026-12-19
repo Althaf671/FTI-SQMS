@@ -1,6 +1,7 @@
 using FTI.SQMS.Web.Infrastructures.Identity;
 using FTI.SQMS.Web.Infrastructures.Persistance;
 using FTI.SQMS.Web.SharedKernel.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace FTI.SQMS.Web.Extensions;
 
@@ -12,13 +13,11 @@ internal static class DatabaseInitializationExtensions
     {
         using var scope = app.Services.CreateScope();
 
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await dbContext.Database.MigrateAsync(cancellationToken);
+
         var featureFlagService = scope.ServiceProvider.GetRequiredService<IFeatureFlagService>();
         await featureFlagService.SeedDefaultAsync(cancellationToken);
-
-        if (!app.Environment.IsDevelopment())
-        {
-            return;
-        }
 
         var identitySeeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
         await identitySeeder.SeedAsync();
