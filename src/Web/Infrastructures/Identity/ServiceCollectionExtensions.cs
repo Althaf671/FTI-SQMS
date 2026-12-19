@@ -130,9 +130,18 @@ internal static class ServiceCollectionExtensions
                             return;
                         }
 
+                        var existingSid = context.Principal?.FindFirstValue("sid");
+
                         await SecurityStampValidator.ValidatePrincipalAsync(context);
                         if (context.Principal is null)
                             return;
+
+                        if (!string.IsNullOrWhiteSpace(existingSid)
+                            && string.IsNullOrWhiteSpace(context.Principal.FindFirstValue("sid"))
+                            && context.Principal.Identity is ClaimsIdentity identity)
+                        {
+                            identity.AddClaim(new Claim("sid", existingSid));
+                        }
 
                         var sessionId = context.Principal.FindFirstValue("sid");
                         if (string.IsNullOrWhiteSpace(sessionId))
