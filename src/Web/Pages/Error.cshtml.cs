@@ -32,6 +32,8 @@ public class ErrorModel : PageModel
     public string? ExceptionMessage { get; private set; }
     public string? StackTrace { get; private set; }
 
+    public void OnPost(int? statusCode, string? returnUrl = null) => OnGet(statusCode, returnUrl);
+
     public void OnGet(int? statusCode, string? returnUrl = null)
     {
         RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
@@ -59,7 +61,7 @@ public class ErrorModel : PageModel
                 403 => ("Akses ditolak", "Akun Anda tidak memiliki izin untuk membuka halaman ini.", "ph-shield-slash"),
                 401 => ("Perlu masuk terlebih dahulu", "Silakan masuk menggunakan akun yang sesuai untuk melanjutkan.", "ph-lock-key"),
                 429 => ("Terlalu banyak permintaan", "Mohon tunggu beberapa saat sebelum mencoba kembali.", "ph-hourglass"),
-                _ => ("Terjadi kesalahan", "Maaf, terjadi kendala pada server. Silakan coba lagi beberapa saat.", "ph-warning-octagon")
+                _ => ("Internal Server Error", "Maaf, terjadi kendala pada server. Silakan coba lagi beberapa saat.", "ph-warning-octagon")
             }
         };
 

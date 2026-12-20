@@ -119,16 +119,6 @@ internal sealed class DepartmentsCommandService : IDepartmentsCommandService
         if (result.IsFailure)
             return Result<string>.Failure(result.Error);
 
-        if (todaysSession is not null)
-        {
-            var todaysTickets = await _dbContext.QueueTickets
-                .Where(t => t.QueueSessionId == todaysSession.Id)
-                .ToListAsync(cancellationToken);
-
-            if (todaysTickets.Count > 0)
-                _dbContext.QueueTickets.RemoveRange(todaysTickets);
-        }
-
         await _dbContext.SaveChangesAsync(cancellationToken);
         await BroadcastBoardAsync(departmentCode, cancellationToken);
 

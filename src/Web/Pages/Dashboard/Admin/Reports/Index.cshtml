@@ -223,7 +223,7 @@
 @section Scripts {
     <script src="~/lib/echarts/dist/echarts.min.js" asp-append-version="true"></script>
     <script>
-        (() => {
+        document.addEventListener('DOMContentLoaded', () => {
             if (!window.echarts) return;
 
             const labels = @Html.Raw(hourlyLabelsJson);
@@ -245,6 +245,7 @@
                         data: counts
                     }]
                 });
+                requestAnimationFrame(() => barChart.resize());
                 window.addEventListener('resize', () => barChart.resize());
             }
 
@@ -267,8 +268,9 @@
                         ]
                     }]
                 });
+                requestAnimationFrame(() => pieChart.resize());
                 window.addEventListener('resize', () => pieChart.resize());
             }
-        })();
+        });
     </script>
 }

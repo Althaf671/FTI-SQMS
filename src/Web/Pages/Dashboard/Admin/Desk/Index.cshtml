@@ -170,7 +170,7 @@
                         <div class="card-body p-4 d-flex flex-column gap-3">
                             <div>
                                 <div class="fw-medium text-dark"
-                                     style="font-size: 2.5rem; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums;">
+                                     style="font-size: 1.75rem; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums;">
                                     @(board.CurrentTicket?.TicketNumber ?? "-")
                                 </div>
                                 @if (board.CurrentTicket is not null)
@@ -220,7 +220,8 @@
                                             <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
                                             <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
                                             <button type="submit"
-                                                    class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+                                                    class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+                                                    disabled="@(board.DeskStatus != ServiceDeskStatus.Open)">
                                                 <i class="ph-duotone ph-user-check"></i>
                                                 <span>Mulai Layani</span>
                                             </button>
@@ -234,7 +235,8 @@
                                             <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
                                             <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
                                             <button type="submit"
-                                                    class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+                                                    class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+                                                    disabled="@(board.DeskStatus != ServiceDeskStatus.Open)">
                                                 <i class="ph-duotone ph-check-circle"></i>
                                                 <span>Selesai Layanan</span>
                                             </button>
@@ -252,7 +254,8 @@
                                                 <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
                                                 <button type="submit" id="recallBtn"
                                                         class="btn btn-sm bg-white border w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1"
-                                                        style="font-variant-numeric: tabular-nums;">
+                                                        style="font-variant-numeric: tabular-nums;"
+                                                        disabled="@(board.DeskStatus != ServiceDeskStatus.Open)">
                                                     <i class="ph-duotone ph-bell-ringing"></i>
                                                     <span data-recall-label>Recall</span>
                                                 </button>
@@ -263,7 +266,8 @@
                                                 <input type="hidden" name="ticketId" value="@board.CurrentTicket.Id" />
                                                 <input type="hidden" name="departmentCode" value="@board.DepartmentCode" />
                                                 <button type="submit"
-                                                        class="btn btn-sm bg-white border w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1 text-danger">
+                                                        class="btn btn-sm bg-white border w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1 text-danger"
+                                                        disabled="@(board.DeskStatus != ServiceDeskStatus.Open)">
                                                     <i class="ph-duotone ph-skip-forward"></i>
                                                     <span>Lewati</span>
                                                 </button>

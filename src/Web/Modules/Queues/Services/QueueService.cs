@@ -51,6 +51,9 @@ internal sealed class QueueService : IQueueService
         if (desk is null)
             return Result<QueueTicketResponse>.Failure(ServiceDeskErrors.NotFound);
 
+        if (desk.DeskStatus != ServiceDeskStatus.Open)
+            return Result<QueueTicketResponse>.Failure(ServiceDeskErrors.DeskNotOpen);
+
         var today = GetTodayWib();
         var session = await _dbContext.QueueSessions
             .AsNoTracking()
@@ -108,6 +111,9 @@ internal sealed class QueueService : IQueueService
 
         if (ticket is null)
             return Result.Failure(QueueTicketErrors.NotFound);
+
+        if (!await IsDepartmentDeskOpenAsync(ticket.DepartmentId, cancellationToken))
+            return Result.Failure(ServiceDeskErrors.DeskNotOpen);
 
         var result = ticket.Complete();
         if (result.IsFailure)
@@ -342,6 +348,9 @@ internal sealed class QueueService : IQueueService
         if (ticket is null)
             return Result<QueueTicketResponse>.Failure(QueueTicketErrors.NotFound);
 
+        if (!await IsDepartmentDeskOpenAsync(ticket.DepartmentId, cancellationToken))
+            return Result<QueueTicketResponse>.Failure(ServiceDeskErrors.DeskNotOpen);
+
         var recallResult = ticket.Recall();
         if (recallResult.IsFailure)
             return Result<QueueTicketResponse>.Failure(recallResult.Error);
@@ -376,6 +385,9 @@ internal sealed class QueueService : IQueueService
         if (ticket is null)
             return Result.Failure(QueueTicketErrors.NotFound);
 
+        if (!await IsDepartmentDeskOpenAsync(ticket.DepartmentId, cancellationToken))
+            return Result.Failure(ServiceDeskErrors.DeskNotOpen);
+
         var result = ticket.Skip();
         if (result.IsFailure)
             return result;
@@ -396,6 +408,9 @@ internal sealed class QueueService : IQueueService
         if (ticket is null)
             return Result.Failure(QueueTicketErrors.NotFound);
 
+        if (!await IsDepartmentDeskOpenAsync(ticket.DepartmentId, cancellationToken))
+            return Result.Failure(ServiceDeskErrors.DeskNotOpen);
+
         var result = ticket.StartServing();
         if (result.IsFailure)
             return result;
@@ -404,6 +419,15 @@ internal sealed class QueueService : IQueueService
         await BroadcastByDepartmentIdAsync(ticket.DepartmentId, cancellationToken);
 
         return Result.Success;
+    }
+
+    private Task<bool> IsDepartmentDeskOpenAsync(
+        string departmentId,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext.ServiceDesks
+            .AsNoTracking()
+            .AnyAsync(d => d.DepartmentId == departmentId && d.DeskStatus == ServiceDeskStatus.Open, cancellationToken);
     }
 
     private async Task<int> CalculateAverageServiceMinutesAsync(

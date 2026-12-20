@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "author": "FTI-SQMS Kelompok 10",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd1", "top": -160, "left": 180, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-led", "id": "ledRed", "top": -150, "left": -150, "attrs": { "color": "red", "label": "LED MERAH" } },
+    { "type": "wokwi-resistor", "id": "rRed", "top": -70, "left": -160, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "ledGreen", "top": -150, "left": -70, "attrs": { "color": "green", "label": "LED HIJAU" } },
+    { "type": "wokwi-resistor", "id": "rGreen", "top": -70, "left": -80, "attrs": { "value": "220" } },
+    { "type": "wokwi-pushbutton", "id": "btnIF", "top": 240, "left": -160, "attrs": { "color": "blue", "label": "IF" } },
+    { "type": "wokwi-pushbutton", "id": "btnSI", "top": 240, "left": -50, "attrs": { "color": "green", "label": "SI" } },
+    { "type": "wokwi-pushbutton", "id": "btnTK", "top": 240, "left": 60, "attrs": { "color": "yellow", "label": "TEKKOM" } },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": 210, "left": 210, "attrs": { "volume": "0.5" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "lcd1:GND", "esp:GND.2", "black", [] ],
+    [ "lcd1:VCC", "esp:5V", "red", [] ],
+    [ "lcd1:SDA", "esp:21", "green", [] ],
+    [ "lcd1:SCL", "esp:22", "green", [] ],
+
+    [ "ledRed:C", "esp:GND.1", "black", [] ],
+    [ "ledRed:A", "rRed:1", "red", [] ],
+    [ "rRed:2", "esp:23", "red", [] ],
+
+    [ "ledGreen:C", "esp:GND.1", "black", [] ],
+    [ "ledGreen:A", "rGreen:1", "green", [] ],
+    [ "rGreen:2", "esp:19", "green", [] ],
+
+    [ "btnIF:1.l", "esp:4", "blue", [] ],
+    [ "btnIF:2.l", "esp:GND.1", "black", [] ],
+
+    [ "btnSI:1.l", "esp:16", "green", [] ],
+    [ "btnSI:2.l", "esp:GND.1", "black", [] ],
+
+    [ "btnTK:1.l", "esp:17", "gold", [] ],
+    [ "btnTK:2.l", "esp:GND.1", "black", [] ],
+
+    [ "bz1:1", "esp:GND.2", "black", [] ],
+    [ "bz1:2", "esp:18", "purple", [] ]
+  ],
+  "dependencies": {}
+}

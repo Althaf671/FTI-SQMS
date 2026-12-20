@@ -39,7 +39,7 @@ internal sealed class MasterDataSeeder
         {
             ("IF", "Informatika", "IF"),
             ("SI", "Sistem Informasi", "SI"),
-            ("TEKOM", "Teknik Komputer", "TEKOM")
+            ("TEKKOM", "Teknik Komputer", "TEKKOM")
         };
 
         var existing = await _dbContext.Departments

@@ -17,12 +17,20 @@ public class LogoutModel : PageModel
 
     public IActionResult OnGet()
     {
-        return Redirect("/");
+        return Redirect("/identity/login");
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
-        await _identityService.LogoutAsync(cancellationToken);
-        return Redirect("/");
+        try
+        {
+            await _identityService.LogoutAsync(cancellationToken);
+        }
+        catch
+        {
+            // Tetap redirect ke login meski sesi sudah tidak ada
+        }
+
+        return Redirect("/identity/login");
     }
 }

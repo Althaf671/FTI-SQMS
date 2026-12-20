@@ -42,4 +42,11 @@ internal static class ServiceDeskErrors
             $"{Domain}.ActiveTicketsExist",
             "Loket tidak dapat ditutup karena masih ada tiket yang sedang dilayani atau menunggu di antrean.",
             Domain);
+
+    public static readonly Error DeskNotOpen =
+        Error.Create(
+            ErrorType.Conflict,
+            $"{Domain}.DeskNotOpen",
+            "Aksi layanan tidak dapat dilakukan saat loket sedang Istirahat atau Tutup.",
+            Domain);
 }
