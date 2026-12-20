@@ -8,6 +8,7 @@ internal static class ServiceCollectionExtension
         this IServiceCollection services)
     {
         services.AddSingleton<IWaitTimePredictor, WaitTimePredictor>();
+        services.AddScoped<IWaitTimeTrainingService, WaitTimeTrainingService>();
         services.AddHostedService<WaitTimeRetrainWorker>();
 
         return services;

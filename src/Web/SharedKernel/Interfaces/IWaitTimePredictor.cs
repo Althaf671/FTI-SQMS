@@ -8,4 +8,5 @@ public interface IWaitTimePredictor
     public Result<int?> PredictWaitMinutes(WaitingTimeInput input);
     public Result<WaitTimeModelMetrics> GetMetrics();
     public Result Retrain(IReadOnlyList<WaitingTimeInput> samples);
+    public void UpdatePipelineState(string stage, DateTimeOffset? nextRunAtUtc, int? sampleCount = null);
 }

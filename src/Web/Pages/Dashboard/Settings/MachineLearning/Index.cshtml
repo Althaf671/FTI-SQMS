@@ -1,0 +1,264 @@
+@page "/dashboard/settings/machine-learning"
+@model FTI.SQMS.Web.Pages.Dashboard.Settings.MachineLearning.IndexModel
+
+@{
+    ViewData["Title"] = "Prediksi Machine Learning & Alur Data";
+    ViewData["BreadcrumbLast"] = "Prediksi ML";
+    var m = Model.Metrics;
+    var lastTrainedText = m.LastTrainedAt.HasValue
+        ? m.LastTrainedAt.Value.ToOffset(TimeSpan.FromHours(7)).ToString("dd MMM yyyy, HH:mm:ss") + " WIB"
+        : "Menunggu data mencukupi";
+    var nextRunMs = m.NextRunAtUtc?.ToUnixTimeMilliseconds() ?? 0;
+}
+
+<style>
+    .ml-flow {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .ml-flow {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .ml-flow {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ml-step-card {
+        background: #ffffff;
+        border: 1px solid #e4e4e7;
+        border-radius: 0.9rem;
+        padding: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+    }
+
+    .ml-step-card--active {
+        border-color: #cbd5e1;
+        background: #ffffff;
+    }
+
+    .ml-step-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #71717a;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+</style>
+
+<div class="d-flex flex-column gap-4">
+
+    <header class="d-flex align-items-center justify-content-between gap-3 flex-wrap pb-3 border-bottom">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h4 fw-semibold mb-0">Prediksi Machine Learning &amp; Alur Data</h1>
+                <span class="badge rounded-pill d-inline-flex align-items-center gap-1 @(m.IsTrained ? "bg-success-subtle text-success-emphasis" : "bg-info-subtle text-info-emphasis") fw-medium">
+                    @if (m.IsTrained)
+                    {
+                        <span class="tv-status-dot bg-success"></span>
+                    }
+                    <span>@(m.IsTrained ? "Prediksi Aktif" : "Mode Awal")</span>
+                </span>
+            </div>
+            <p class="text-muted mb-0" style="font-size: 0.85rem;">
+                Pantau bagaimana sistem mempelajari riwayat antrean untuk menghitung estimasi waktu tunggu mahasiswa.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="/dashboard/settings/machine-learning/workflow" hx-boost="false"
+               class="btn btn-primary d-inline-flex align-items-center gap-2">
+                <i class="ph-duotone ph-flow-arrow"></i>
+                <span>Live Workflow (Teknis)</span>
+            </a>
+            <a href="/dashboard/settings" hx-boost="false"
+               class="btn bg-white border d-inline-flex align-items-center gap-2">
+                <i class="ph-duotone ph-arrow-left"></i>
+                <span>Kembali</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-7">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="ph-duotone ph-brain fs-5 text-muted"></i>
+                        <div>
+                            <h2 class="h6 fw-medium mb-0 text-dark">Status Model Prediksi</h2>
+                            <small class="text-muted">Random Forest Regressor (ML.NET FastForest)</small>
+                        </div>
+                    </div>
+                    <span class="badge rounded-pill @(m.IsTrained ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis") fw-medium">
+                        @(m.IsTrained ? "Terlatih" : "Menunggu Data")
+                    </span>
+                </header>
+
+                <div class="card-body p-4 d-flex flex-column gap-4 small">
+                    <div class="row g-4">
+                        <div class="col-6">
+                            <div class="text-muted" style="font-size: 0.76rem;">Metode Prediksi Aktif</div>
+                            <div class="fw-medium text-dark fs-6 mt-1">
+                                @(m.IsTrained ? "AI Random Forest" : "Rata-rata Layanan")
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted" style="font-size: 0.76rem;">Data Latih Terkumpul</div>
+                            <div class="fw-medium text-dark fs-6 mt-1" style="font-variant-numeric: tabular-nums;">
+                                @m.SampleCount tiket selesai
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Minimal @Model.MinimumSamples tiket untuk aktivasi</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted" style="font-size: 0.76rem;">Rata-rata Selisih (MAE)</div>
+                            <div class="fw-medium text-dark fs-6 mt-1" style="font-variant-numeric: tabular-nums;">
+                                @(m.IsTrained ? $"{m.MeanAbsoluteError:0.00} menit" : "-")
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted" style="font-size: 0.76rem;">Konsistensi Prediksi (RMSE)</div>
+                            <div class="fw-medium text-dark fs-6 mt-1" style="font-variant-numeric: tabular-nums;">
+                                @(m.IsTrained ? $"{m.RootMeanSquaredError:0.00} menit" : "-")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2 text-muted">
+                        <span>Pembaruan berikutnya dalam: <strong id="mlSyncCountdown" class="text-dark fw-medium font-monospace">--:--</strong></span>
+                        <span>Terakhir dilatih: <strong class="text-dark fw-medium">@lastTrainedText</strong></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-5">
+            <section class="card rounded-4 border shadow-sm overflow-hidden h-100">
+                <header class="card-header bg-transparent px-4 py-3 border-bottom">
+                    <h2 class="h6 fw-medium mb-0 text-dark">Cara Membaca Status Ini</h2>
+                    <small class="text-muted">Penjelasan singkat untuk operasional loket</small>
+                </header>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item px-4 py-3">
+                        <div class="fw-medium text-dark mb-1">Mode Awal vs ML.NET Aktif</div>
+                        <p class="text-muted mb-0 lh-base">
+                            Saat tiket selesai masih di bawah 20, sistem memakai rata-rata durasi biasa. Begitu mencapai 20 tiket, model Machine Learning otomatis mengambil alih tanpa perlu pengaturan manual.
+                        </p>
+                    </li>
+                    <li class="list-group-item px-4 py-3">
+                        <div class="fw-medium text-dark mb-1">Arti Angka MAE &amp; RMSE</div>
+                        <p class="text-muted mb-0 lh-base">
+                            Semakin kecil angkanya, semakin akurat estimasi waktu tunggu. Akurasi akan terus membaik seiring bertambahnya data antrean pada jam kerja normal.
+                        </p>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    <section class="card rounded-4 border shadow-sm overflow-hidden">
+        <header class="card-header bg-transparent px-4 py-3 border-bottom">
+            <h2 class="h6 fw-medium mb-0 text-dark">Alur Kerja Prediksi Waktu Tunggu</h2>
+            <small class="text-muted">Bagaimana data antrean harian diolah menjadi estimasi di Kiosk dan Layar TV</small>
+        </header>
+        <div class="card-body p-4" style="background: #fafafa;">
+            <div class="ml-flow">
+                <div class="ml-step-card ml-step-card--active">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="ml-step-badge">Langkah 1</span>
+                        <i class="ph-duotone ph-database text-success fs-5"></i>
+                    </div>
+                    <div class="fw-medium text-dark">Riwayat Antrean</div>
+                    <p class="small text-muted mb-0 lh-base">
+                        Setiap tiket yang selesai dilayani dicatat waktu masuk, waktu mulai, dan durasinya.
+                    </p>
+                </div>
+
+                <div class="ml-step-card ml-step-card--active">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="ml-step-badge">Langkah 2</span>
+                        <i class="ph-duotone ph-arrows-clockwise text-success fs-5"></i>
+                    </div>
+                    <div class="fw-medium text-dark">Pembaruan Berkala</div>
+                    <p class="small text-muted mb-0 lh-base">
+                        Sistem otomatis mengambil data terbaru setiap 5 menit di latar belakang tanpa mengganggu loket.
+                    </p>
+                </div>
+
+                <div class="ml-step-card @(m.IsTrained ? "ml-step-card--active" : "")">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="ml-step-badge">Langkah 3</span>
+                        <i class="ph-duotone ph-tree-structure @(m.IsTrained ? "text-success" : "text-muted") fs-5"></i>
+                    </div>
+                    <div class="fw-medium text-dark">Pembelajaran Pola ML</div>
+                    <p class="small text-muted mb-0 lh-base">
+                        Model Random Forest mempelajari pola jam sibuk dan kecepatan layanan tiap program studi.
+                    </p>
+                </div>
+
+                <div class="ml-step-card ml-step-card--active">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="ml-step-badge">Langkah 4</span>
+                        <i class="ph-duotone ph-television text-success fs-5"></i>
+                    </div>
+                    <div class="fw-medium text-dark">Tampil di Kiosk &amp; TV</div>
+                    <p class="small text-muted mb-0 lh-base">
+                        Estimasi waktu tunggu langsung dikirim ke LCD Kiosk, Layar TV Ruang Tunggu, dan Dashboard.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+@section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            let targetMs = @nextRunMs;
+            const el = document.getElementById('mlSyncCountdown');
+            if (!el) return;
+
+            const tick = () => {
+                if (!targetMs || Number.isNaN(targetMs)) {
+                    el.textContent = '--:--';
+                    return;
+                }
+                const sec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+                el.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+            };
+            tick();
+            setInterval(tick, 1000);
+
+            if (window.signalR) {
+                const conn = new signalR.HubConnectionBuilder()
+                    .withUrl('/hubs/queue')
+                    .withAutomaticReconnect()
+                    .build();
+
+                conn.on('MlPipelineUpdated', (metrics) => {
+                    if (metrics?.nextRunAtUtc) {
+                        const parsed = new Date(metrics.nextRunAtUtc).getTime();
+                        if (!Number.isNaN(parsed)) targetMs = parsed;
+                        tick();
+                    }
+                });
+
+                conn.start()
+                    .then(() => conn.invoke('JoinMlMonitorGroup'))
+                    .catch(console.error);
+            }
+        })();
+    </script>
+}

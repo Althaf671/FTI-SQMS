@@ -24,4 +24,6 @@ public sealed record WaitTimeModelMetrics(
     int SampleCount,
     double MeanAbsoluteError,
     double RootMeanSquaredError,
-    DateTimeOffset? LastTrainedAt);
+    DateTimeOffset? LastTrainedAt,
+    string CurrentStage = "ColdStart",
+    DateTimeOffset? NextRunAtUtc = null);

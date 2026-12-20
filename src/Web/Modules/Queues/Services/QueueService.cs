@@ -103,6 +103,27 @@ internal sealed class QueueService : IQueueService
         await _dbContext.SaveChangesAsync(cancellationToken);
         await BroadcastByDepartmentIdAsync(ticket.DepartmentId, cancellationToken);
 
+        var liveCompleted = await _dbContext.QueueTickets
+            .AsNoTracking()
+            .CountAsync(t => t.TicketStatus == QueueTicketStatus.Completed
+                && t.StartedAt.HasValue
+                && t.CompletedAt.HasValue, cancellationToken);
+        var currentMetrics = _waitTimePredictor.GetMetrics();
+        if (currentMetrics.IsSuccess && currentMetrics.Value is not null)
+        {
+            _waitTimePredictor.UpdatePipelineState(
+                currentMetrics.Value.CurrentStage,
+                currentMetrics.Value.NextRunAtUtc,
+                liveCompleted);
+            var updated = _waitTimePredictor.GetMetrics();
+            if (updated.IsSuccess && updated.Value is not null)
+            {
+                await _hubContext.Clients
+                    .Group(QueueHub.MlMonitorGroup)
+                    .MlPipelineUpdated(updated.Value);
+            }
+        }
+
         return Result.Success;
     }
 
@@ -125,6 +146,27 @@ internal sealed class QueueService : IQueueService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         await BroadcastByDepartmentIdAsync(ticket.DepartmentId, cancellationToken);
+
+        var liveCompleted = await _dbContext.QueueTickets
+            .AsNoTracking()
+            .CountAsync(t => t.TicketStatus == QueueTicketStatus.Completed
+                && t.StartedAt.HasValue
+                && t.CompletedAt.HasValue, cancellationToken);
+        var currentMetrics = _waitTimePredictor.GetMetrics();
+        if (currentMetrics.IsSuccess && currentMetrics.Value is not null)
+        {
+            _waitTimePredictor.UpdatePipelineState(
+                currentMetrics.Value.CurrentStage,
+                currentMetrics.Value.NextRunAtUtc,
+                liveCompleted);
+            var updated = _waitTimePredictor.GetMetrics();
+            if (updated.IsSuccess && updated.Value is not null)
+            {
+                await _hubContext.Clients
+                    .Group(QueueHub.MlMonitorGroup)
+                    .MlPipelineUpdated(updated.Value);
+            }
+        }
 
         return Result.Success;
     }
@@ -399,6 +441,27 @@ internal sealed class QueueService : IQueueService
         await _dbContext.SaveChangesAsync(cancellationToken);
         await BroadcastByDepartmentIdAsync(ticket.DepartmentId, cancellationToken);
 
+        var liveCompleted = await _dbContext.QueueTickets
+            .AsNoTracking()
+            .CountAsync(t => t.TicketStatus == QueueTicketStatus.Completed
+                && t.StartedAt.HasValue
+                && t.CompletedAt.HasValue, cancellationToken);
+        var currentMetrics = _waitTimePredictor.GetMetrics();
+        if (currentMetrics.IsSuccess && currentMetrics.Value is not null)
+        {
+            _waitTimePredictor.UpdatePipelineState(
+                currentMetrics.Value.CurrentStage,
+                currentMetrics.Value.NextRunAtUtc,
+                liveCompleted);
+            var updated = _waitTimePredictor.GetMetrics();
+            if (updated.IsSuccess && updated.Value is not null)
+            {
+                await _hubContext.Clients
+                    .Group(QueueHub.MlMonitorGroup)
+                    .MlPipelineUpdated(updated.Value);
+            }
+        }
+
         return Result.Success;
     }
 
@@ -421,6 +484,27 @@ internal sealed class QueueService : IQueueService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         await BroadcastByDepartmentIdAsync(ticket.DepartmentId, cancellationToken);
+
+        var liveCompleted = await _dbContext.QueueTickets
+            .AsNoTracking()
+            .CountAsync(t => t.TicketStatus == QueueTicketStatus.Completed
+                && t.StartedAt.HasValue
+                && t.CompletedAt.HasValue, cancellationToken);
+        var currentMetrics = _waitTimePredictor.GetMetrics();
+        if (currentMetrics.IsSuccess && currentMetrics.Value is not null)
+        {
+            _waitTimePredictor.UpdatePipelineState(
+                currentMetrics.Value.CurrentStage,
+                currentMetrics.Value.NextRunAtUtc,
+                liveCompleted);
+            var updated = _waitTimePredictor.GetMetrics();
+            if (updated.IsSuccess && updated.Value is not null)
+            {
+                await _hubContext.Clients
+                    .Group(QueueHub.MlMonitorGroup)
+                    .MlPipelineUpdated(updated.Value);
+            }
+        }
 
         return Result.Success;
     }

@@ -21,16 +21,21 @@
     var items = new List<(string Icon, string Title, string Desc, string Url, bool IsDisabled, string? Meta)>
     {
         ("ph-user", "Profil Saya", "Identitas yang tampil di dashboard.", "/dashboard/settings/profile", false, null),
-        ("ph-shield-check", "Login & Keamanan", "Kata sandi, sesi aktif, dan verifikasi dua langkah.", "/dashboard/settings/auth", false, null)
+        ("ph-shield-check", "Login & Keamanan", "Kata sandi, sesi aktif, dan verifikasi dua langkah.",
+"/dashboard/settings/auth", false, null)
     };
 
     if (isSuperAdmin)
     {
-        items.Add(("ph-clock-counter-clockwise", "Log Aktivitas", "Riwayat aksi yang dilakukan di dashboard.", "/dashboard/settings/audit-log", false, null));
+        items.Add(("ph-clock-counter-clockwise", "Log Aktivitas", "Riwayat aksi yang dilakukan di dashboard.",
+"/dashboard/settings/audit-log", false, null));
     }
 
-    items.Add(("ph-book-open", "Panduan & Troubleshooting", "Dokumentasi penggunaan fitur dan solusi kendala teknis.", "/dashboard/settings/guide", false, null));
-    items.Add(("ph-info", "Tentang Aplikasi", "Versi dan informasi aplikasi.", "/dashboard/settings/about", false, $"v{appVersion}"));
+    items.Add(("ph-brain", "Model Machine Learning & Pipeline", "Status model Random Forest, metrik MAE/RMSE, dan alur worker.", "/dashboard/settings/machine-learning", false, null));
+    items.Add(("ph-book-open", "Panduan & Troubleshooting", "Dokumentasi penggunaan fitur dan solusi kendala teknis.",
+"/dashboard/settings/guide", false, null));
+    items.Add(("ph-info", "Tentang Aplikasi", "Versi dan informasi aplikasi.", "/dashboard/settings/about", false,
+$"v{appVersion}"));
 }
 
 <div class="settings-page item-detail d-flex flex-column gap-4">

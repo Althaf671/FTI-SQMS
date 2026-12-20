@@ -101,6 +101,19 @@ internal sealed class WaitTimePredictor : IWaitTimePredictor
         }
     }
 
+    public void UpdatePipelineState(string stage, DateTimeOffset? nextRunAtUtc, int? sampleCount = null)
+    {
+        lock (_syncLock)
+        {
+            _metrics = _metrics with
+            {
+                CurrentStage = stage,
+                NextRunAtUtc = nextRunAtUtc ?? _metrics.NextRunAtUtc,
+                SampleCount = sampleCount ?? _metrics.SampleCount
+            };
+        }
+    }
+
     public Result<int?> PredictWaitMinutes(WaitingTimeInput input)
     {
         lock (_syncLock)

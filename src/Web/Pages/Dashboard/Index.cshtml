@@ -26,7 +26,8 @@
         <div>
             <h1 class="h4 fw-semibold mb-0">Dashboard Dekanat FTI</h1>
             <p class="text-muted small mb-0 mt-1">
-                Ringkasan operasional antrean lintas program studi dan analisis AI hari ini (@Model.Board.ServiceDate.ToString("dd MMM yyyy")).
+                Ringkasan operasional antrean lintas program studi dan analisis AI hari ini
+                (@Model.Board.ServiceDate.ToString("dd MMM yyyy")).
             </p>
         </div>
 
@@ -112,13 +113,15 @@
 
             <div class="col-md-4">
                 <section class="card rounded-4 border shadow-sm overflow-hidden h-100">
-                    <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                    <header
+                        class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
                         <div>
                             <h2 class="h6 fw-medium mb-0 text-dark">@dept.DepartmentName</h2>
                             <small class="text-muted">@dept.DepartmentCode</small>
                         </div>
                         <span class="d-inline-flex align-items-center gap-2 small fw-medium text-dark">
-                            <span class="rounded-circle @dotClass" style="width:7px;height:7px;display:inline-block;"></span>
+                            <span class="rounded-circle @dotClass"
+                                  style="width:7px;height:7px;display:inline-block;"></span>
                             <span>@statusLabel</span>
                         </span>
                     </header>
@@ -177,16 +180,18 @@
 
         <div class="col-lg-5">
             <section class="card rounded-4 border shadow-sm overflow-hidden h-100">
-                <header class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
+                <header
+                    class="card-header bg-transparent px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2">
                         <i class="ph-duotone ph-sparkle fs-5 text-dark"></i>
                         <div>
-                            <h2 class="h6 fw-medium mb-0 text-dark">AI Operational Insight</h2>
-                            <small class="text-muted">Analisis Random Forest &amp; rekomendasi Dekanat</small>
+                            <h2 class="h6 fw-medium mb-0 text-dark">ML Operational Insight</h2>
+                            <small class="text-muted">Analisis Random Forest &amp; rekomendasi</small>
                         </div>
                     </div>
-                    <span class="badge rounded-pill @(Model.MlMetrics.IsTrained ? "bg-success-subtle text-success-emphasis" : "bg-info-subtle text-info-emphasis") fw-medium">
-                        @(Model.MlMetrics.IsTrained ? "ML.NET Aktif" : "Cold-Start")
+                    <span
+                        class="badge rounded-pill @(Model.MlMetrics.IsTrained ? "bg-success-subtle text-success-emphasis" : "bg-info-subtle text-info-emphasis") fw-medium">
+                        @(Model.MlMetrics.IsTrained ? "Prediksi Aktif" : "Mode Awal")
                     </span>
                 </header>
 
@@ -194,30 +199,36 @@
                     <li class="list-group-item px-4 py-3">
                         <div class="fw-medium text-dark mb-1">Beban Tertinggi Saat Ini</div>
                         <p class="text-muted mb-0">
-                            Program Studi <strong>@Model.BusiestDepartmentName</strong> mencatat volume antrean tertinggi hari ini. Disarankan memprioritaskan operasional loket penuh pada jam 10:00 hingga 12:00 WIB.
+                            Program Studi <strong>@Model.BusiestDepartmentName</strong> mencatat volume antrean
+                            tertinggi hari ini. Disarankan memprioritaskan operasional loket penuh pada jam 10:00 hingga
+                            12:00 WIB.
                         </p>
                     </li>
                     <li class="list-group-item px-4 py-3">
-                        <div class="fw-medium text-dark mb-1">Prediksi Waktu Tunggu (ML.NET Random Forest)</div>
+                        <div class="fw-medium text-dark mb-1">Status Prediksi Waktu Tunggu</div>
                         @if (Model.MlMetrics.IsTrained)
                         {
                             <p class="text-muted mb-0">
-                                Model <strong>FastForest</strong> aktif, dilatih dari <strong>@Model.MlMetrics.SampleCount tiket selesai</strong>
-                                dengan evaluasi <strong>MAE @Model.MlMetrics.MeanAbsoluteError.ToString("0.00") mnt</strong>
-                                dan <strong>RMSE @Model.MlMetrics.RootMeanSquaredError.ToString("0.00") mnt</strong>.
+                                Estimasi waktu tunggu otomatis telah aktif berdasarkan pola
+                                <strong>@Model.MlMetrics.SampleCount riwayat layanan selesai</strong> dengan rata-rata
+                                durasi layanan fakultas <strong>@Model.TodayReport.AverageServiceMinutes.ToString("0.0")
+                                menit</strong> per mahasiswa.
                             </p>
                         }
                         else
                         {
                             <p class="text-muted mb-0">
-                                Mode <strong>Cold-Start (Moving Average)</strong> aktif sambil mengumpulkan minimal 20 sampel tiket selesai di PostgreSQL untuk melatih model ML.NET FastForest secara otomatis.
+                                Sistem sedang mengumpulkan data awal (@Model.MlMetrics.SampleCount dari minimal 20 tiket
+                                selesai) dan sementara menggunakan estimasi rata-rata layanan standar.
                             </p>
                         }
                     </li>
                     <li class="list-group-item px-4 py-3">
-                        <div class="fw-medium text-dark mb-1">Rekomendasi Efisiensi</div>
+                        <div class="fw-medium text-dark mb-1">Rekomendasi Jam Sibuk</div>
                         <p class="text-muted mb-0">
-                            Aktifkan filter persyaratan berkas di halaman Kiosk sebelum mahasiswa mengambil nomor untuk menurunkan durasi konsultasi berulang hingga 18%.
+                            Jam tersibuk hari ini terpantau pada <strong>@Model.TodayReport.PeakHourLabel WIB</strong>.
+                            Disarankan menjaga seluruh loket prodi tetap terbuka pada rentang jam tersebut untuk menekan
+                            penumpukan antrean.
                         </p>
                     </li>
                 </ul>

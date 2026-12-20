@@ -147,7 +147,7 @@
                 <div class="col-6 col-xl-3">
                     @await Html.PartialAsync("~/Pages/Shared/_MetricCard.cshtml", new MetricViewModel
                     {
-                        Title = "Estimasi Tunggu (AI)",
+                        Title = "Estimasi Tunggu (ML)",
                         Value = $"~{board.EstimatedWaitMinutes ?? 0} mnt",
                         Subtitle = $"Kepadatan: {board.CrowdingLevel}",
                         Description = "Perkiraan waktu tunggu bagi mahasiswa baru berdasarkan jumlah antrean aktif dan rata-rata durasi layanan terakhir.",
