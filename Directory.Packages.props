@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="AspNetCore.SassCompiler" Version="1.103.0" />
+    <PackageVersion Include="AspNetCore.SassCompiler" Version="1.109.0" />
     <PackageVersion Include="AspNetCoreHero.ToastNotification" Version="2.0.0" />
     <PackageVersion Include="HtmlSanitizer" Version="9.2.995" />
     <PackageVersion Include="Htmx" Version="1.12.0" />
