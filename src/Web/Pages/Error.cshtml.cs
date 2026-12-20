@@ -57,6 +57,7 @@ public class ErrorModel : PageModel
                 "ph-database"),
             _ => StatusCode switch
             {
+                400 => ("Permintaan tidak valid", "Sesi formulir kedaluwarsa atau cookie telah dihapus. Muat ulang halaman lalu coba lagi.", "ph-warning-circle"),
                 404 => ("Halaman tidak ditemukan", "Halaman yang Anda cari tidak tersedia atau sudah dipindahkan.", "ph-compass"),
                 403 => ("Akses ditolak", "Akun Anda tidak memiliki izin untuk membuka halaman ini.", "ph-shield-slash"),
                 401 => ("Perlu masuk terlebih dahulu", "Silakan masuk menggunakan akun yang sesuai untuk melanjutkan.", "ph-lock-key"),

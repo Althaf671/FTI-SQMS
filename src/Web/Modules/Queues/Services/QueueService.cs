@@ -1,3 +1,4 @@
+using FTI.SQMS.Web.Infrastructures.MachineLearning;
 using FTI.SQMS.Web.Modules.Departments.Common.Enums;
 using FTI.SQMS.Web.Modules.Departments.Common.Errors;
 using FTI.SQMS.Web.Modules.Devices.Common.Errors;
@@ -19,15 +20,18 @@ internal sealed class QueueService : IQueueService
     private readonly IApplicationDbContext _dbContext;
     private readonly IUserContext _userContext;
     private readonly IHubContext<QueueHub, IQueueHubClient> _hubContext;
+    private readonly IWaitTimePredictor _waitTimePredictor;
 
     public QueueService(
         IApplicationDbContext dbContext,
         IUserContext userContext,
-        IHubContext<QueueHub, IQueueHubClient> hubContext)
+        IHubContext<QueueHub, IQueueHubClient> hubContext,
+        IWaitTimePredictor waitTimePredictor)
     {
         _dbContext = dbContext;
         _userContext = userContext;
         _hubContext = hubContext;
+        _waitTimePredictor = waitTimePredictor;
     }
 
     public async Task<Result<QueueTicketResponse>> CallNextAsync(
@@ -297,7 +301,7 @@ internal sealed class QueueService : IQueueService
                 cancellationToken);
 
         var avgServiceMinutes = await CalculateAverageServiceMinutesAsync(existingDept.Id, cancellationToken);
-        var estimatedWaitMinutes = waitingAhead * avgServiceMinutes;
+        var estimatedWaitMinutes = EstimateWaitMinutes(existingDept.Code, waitingAhead, avgServiceMinutes, activeDeskCount: 1);
         var crowdingLevel = DetermineCrowdingLevel(waitingAhead + 1);
 
         var prefix = string.IsNullOrWhiteSpace(existingDept.TicketPrefix)
@@ -421,6 +425,29 @@ internal sealed class QueueService : IQueueService
         return Result.Success;
     }
 
+    private int EstimateWaitMinutes(
+        string departmentCode,
+        int waitingAhead,
+        int avgServiceMinutes,
+        int activeDeskCount)
+    {
+        var nowWib = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7));
+        var prediction = _waitTimePredictor.PredictWaitMinutes(new WaitingTimeInput
+        {
+            DepartmentCode = departmentCode,
+            HourOfDay = nowWib.Hour,
+            DayOfWeek = (float)nowWib.DayOfWeek,
+            WaitingAheadCount = waitingAhead,
+            ActiveDeskCount = Math.Max(1, activeDeskCount),
+            RecentAvgDuration = avgServiceMinutes
+        });
+
+        if (prediction.IsSuccess && prediction.Value.HasValue)
+            return prediction.Value.Value;
+
+        return waitingAhead * avgServiceMinutes;
+    }
+
     private Task<bool> IsDepartmentDeskOpenAsync(
         string departmentId,
         CancellationToken cancellationToken)
@@ -510,7 +537,9 @@ internal sealed class QueueService : IQueueService
         DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
 
     private static string? ResolveDeskName(string? serviceDeskId, Dictionary<string, string> deskMap) =>
-        serviceDeskId is not null && deskMap.TryGetValue(serviceDeskId, out var name) ? name : null;
+        serviceDeskId is not null && deskMap.TryGetValue(serviceDeskId, out var name) 
+            ? name 
+            : null;
 
     private static QueueTicketResponse MapTicket(QueueTicket ticket, string departmentCode, string? serviceDeskName) =>
         new()

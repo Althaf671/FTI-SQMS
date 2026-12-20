@@ -185,7 +185,9 @@
                             <small class="text-muted">Analisis Random Forest &amp; rekomendasi Dekanat</small>
                         </div>
                     </div>
-                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-medium">Konsep AI</span>
+                    <span class="badge rounded-pill @(Model.MlMetrics.IsTrained ? "bg-success-subtle text-success-emphasis" : "bg-info-subtle text-info-emphasis") fw-medium">
+                        @(Model.MlMetrics.IsTrained ? "ML.NET Aktif" : "Cold-Start")
+                    </span>
                 </header>
 
                 <ul class="list-group list-group-flush small">
@@ -196,10 +198,21 @@
                         </p>
                     </li>
                     <li class="list-group-item px-4 py-3">
-                        <div class="fw-medium text-dark mb-1">Prediksi Waktu Tunggu (Random Forest)</div>
-                        <p class="text-muted mb-0">
-                            Berdasarkan pola historis layanan, lonjakan antrean diprediksi meningkat 25% menjelang batas akhir pengisian KRS dan pengajuan surat aktif kuliah.
-                        </p>
+                        <div class="fw-medium text-dark mb-1">Prediksi Waktu Tunggu (ML.NET Random Forest)</div>
+                        @if (Model.MlMetrics.IsTrained)
+                        {
+                            <p class="text-muted mb-0">
+                                Model <strong>FastForest</strong> aktif, dilatih dari <strong>@Model.MlMetrics.SampleCount tiket selesai</strong>
+                                dengan evaluasi <strong>MAE @Model.MlMetrics.MeanAbsoluteError.ToString("0.00") mnt</strong>
+                                dan <strong>RMSE @Model.MlMetrics.RootMeanSquaredError.ToString("0.00") mnt</strong>.
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">
+                                Mode <strong>Cold-Start (Moving Average)</strong> aktif sambil mengumpulkan minimal 20 sampel tiket selesai di PostgreSQL untuk melatih model ML.NET FastForest secara otomatis.
+                            </p>
+                        }
                     </li>
                     <li class="list-group-item px-4 py-3">
                         <div class="fw-medium text-dark mb-1">Rekomendasi Efisiensi</div>

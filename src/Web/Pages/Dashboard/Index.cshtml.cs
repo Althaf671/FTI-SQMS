@@ -1,5 +1,6 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using FTI.SQMS.Web.Infrastructures.Identity;
+using FTI.SQMS.Web.Infrastructures.MachineLearning;
 using FTI.SQMS.Web.Modules.Analytics.Interfaces;
 using FTI.SQMS.Web.Modules.Departments.Common.Enums;
 using FTI.SQMS.Web.Modules.Queues.Interfaces;
@@ -15,21 +16,25 @@ public sealed class IndexModel : DashboardPageModel
 {
     private readonly IQueueService _queueService;
     private readonly IAnalyticsQueryService _analyticsQueryService;
+    private readonly IWaitTimePredictor _waitTimePredictor;
 
     public IndexModel(
         IUserContext userContext,
         INotyfService toast,
         IAuthorizationService authorizationService,
         IQueueService queueService,
-        IAnalyticsQueryService analyticsQueryService)
+        IAnalyticsQueryService analyticsQueryService,
+        IWaitTimePredictor waitTimePredictor)
         : base(userContext, toast, authorizationService)
     {
         _queueService = queueService;
         _analyticsQueryService = analyticsQueryService;
+        _waitTimePredictor = waitTimePredictor;
     }
 
     public DisplayBoardResponse Board { get; private set; } = new();
     public QueueReportResponse TodayReport { get; private set; } = new();
+    public WaitTimeModelMetrics MlMetrics { get; private set; } = new(false, 0, 0, 0, null);
     public int TotalWaiting { get; private set; }
     public int OpenDesksCount { get; private set; }
     public string BusiestDepartmentName { get; private set; } = "Informatika";
@@ -38,6 +43,10 @@ public sealed class IndexModel : DashboardPageModel
     {
         if (!User.IsInRole(AppRoles.SuperAdmin))
             return Redirect("/dashboard/admin/desk");
+
+        var metricsResult = _waitTimePredictor.GetMetrics();
+        if (metricsResult.IsSuccess && metricsResult.Value is not null)
+            MlMetrics = metricsResult.Value;
 
         var boardResult = await _queueService.GetDisplayBoardAsync(cancellationToken);
         if (boardResult.IsSuccess && boardResult.Value is not null)

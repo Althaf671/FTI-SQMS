@@ -141,6 +141,7 @@ internal static class ServiceCollectionExtensions
                             && context.Principal.Identity is ClaimsIdentity identity)
                         {
                             identity.AddClaim(new Claim("sid", existingSid));
+                            context.ShouldRenew = true;
                         }
 
                         var sessionId = context.Principal.FindFirstValue("sid");

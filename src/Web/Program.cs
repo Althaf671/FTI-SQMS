@@ -4,6 +4,7 @@ using FTI.SQMS.Web.Infrastructures.Auditing;
 using FTI.SQMS.Web.Infrastructures.Documents;
 using FTI.SQMS.Web.Infrastructures.FeatureFlags;
 using FTI.SQMS.Web.Infrastructures.Identity;
+using FTI.SQMS.Web.Infrastructures.MachineLearning;
 using FTI.SQMS.Web.Infrastructures.Mqtt;
 using FTI.SQMS.Web.Infrastructures.Observability;
 using FTI.SQMS.Web.Infrastructures.Outbox;
@@ -41,7 +42,8 @@ services.AddPersistance(configuration)
     .AddAuditingInfrastructure()
     .AddOutboxInfrastructure(configuration)
     .AddFeatureFlags()
-    .AddMqttInfrastructure(configuration);
+    .AddMqttInfrastructure(configuration)
+    .AddMachineLearningInfrastructure();
 
 // Modules service collection
 services.AddDepartmentsModule()

@@ -495,6 +495,7 @@ $RECYCLE.BIN/
 # Project internal notes & local secrets
 HASIL_KEPUTUSAN_TIM.md
 SPA-NAVIGATION.md
+SUMMARY.md
 mosquitto/config/passwd
 scripts-ref-yg-udahdipakaidiprod/
 .local/
