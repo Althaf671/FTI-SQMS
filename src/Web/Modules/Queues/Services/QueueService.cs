@@ -249,7 +249,10 @@ internal sealed class QueueService : IQueueService
 
             var completedToday = deptTickets.Count(t => t.TicketStatus == QueueTicketStatus.Completed);
             var avgMinutes = await CalculateAverageServiceMinutesAsync(dept.Id, cancellationToken);
-            var estimatedWait = waitingList.Count * avgMinutes;
+            var openDesksCount = deptDesks.Count(d => d.DeskStatus == ServiceDeskStatus.Open);
+            var estimatedWait = waitingList.Count == 0
+                ? 0
+                : EstimateWaitMinutes(dept.Code, waitingList.Count, avgMinutes, openDesksCount);
 
             deptBoards.Add(new DepartmentQueueBoardResponse
             {

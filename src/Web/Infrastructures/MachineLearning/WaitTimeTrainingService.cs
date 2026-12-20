@@ -52,9 +52,13 @@ internal sealed class WaitTimeTrainingService : IWaitTimeTrainingService
             : Result<WaitTimeModelMetrics>.Failure(MachineLearningErrors.ModelNotTrained);
     }
 
-    public async Task<Result<WaitTimeModelMetrics>> TriggerRetrainNowAsync(CancellationToken cancellationToken)
+    public async Task<Result<WaitTimeModelMetrics>> TriggerRetrainNowAsync(
+        CancellationToken cancellationToken,
+        bool updateNextRunSchedule = false)
     {
-        var nextRun = DateTimeOffset.UtcNow.Add(RetrainInterval);
+        DateTimeOffset? nextRun = updateNextRunSchedule
+            ? DateTimeOffset.UtcNow.Add(RetrainInterval)
+            : null;
         _predictor.UpdatePipelineState("LoadingData", nextRun);
         await BroadcastMetricsAsync();
 

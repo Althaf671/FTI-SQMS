@@ -27,7 +27,7 @@ internal sealed class WaitTimeRetrainWorker : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var trainingService = scope.ServiceProvider.GetRequiredService<IWaitTimeTrainingService>();
-                await trainingService.TriggerRetrainNowAsync(stoppingToken);
+                await trainingService.TriggerRetrainNowAsync(stoppingToken, updateNextRunSchedule: true);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
